@@ -9,6 +9,32 @@ import {
   type BudgetState,
 } from "../lib/budget";
 
+import {
+  Home,
+  ShoppingCart,
+  Wallet,
+  Car,
+  Users,
+  HeartPulse,
+  Package
+} from "lucide-react";
+
+const icons: Record<string, any> = {
+  rent: Home,
+  food: ShoppingCart,
+  savings: Wallet,
+  transport: Car,
+  family: Users,
+  health: HeartPulse,
+  misc: Package,
+};
+
+const currencyOptions = [
+  { code: "KES", label: "🇰🇪 KES" },
+  { code: "USD", label: "🇺🇸 USD" },
+  { code: "EUR", label: "🇪🇺 EUR" },
+];
+
 export default function Home() {
   const [state, setState] = useState<BudgetState>({
     income: 0,
@@ -40,25 +66,32 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-gray-100 flex justify-center px-3 py-6">
-      <div className="w-full max-w-md space-y-4">
+      <div className="w-full max-w-md space-y-5">
 
         {/* HEADER */}
-        <h1 className="text-xl font-semibold text-center text-gray-800">
-          Expense Tracker
-        </h1>
+        <div className="text-center">
+          <h1 className="text-xl font-semibold text-gray-800">
+            Expense Tracker
+          </h1>
+          <p className="text-xs text-gray-500">
+            Plan → Spend → Stay in control
+          </p>
+        </div>
 
-        {/* CURRENCY SELECTOR */}
+        {/* CURRENCY */}
         <select
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
-          className="w-full border rounded-lg p-2"
+          className="w-full border rounded-lg p-2 bg-white"
         >
-          <option value="KES">Kenyan Shilling (KES)</option>
-          <option value="USD">US Dollar (USD)</option>
-          <option value="EUR">Euro (EUR)</option>
+          {currencyOptions.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.label}
+            </option>
+          ))}
         </select>
 
-        {/* INCOME CARD */}
+        {/* INCOME */}
         <div className="bg-white rounded-xl shadow p-4">
           <label className="text-sm text-gray-500">
             Monthly Income
@@ -75,101 +108,97 @@ export default function Home() {
               }));
             }}
             placeholder="e.g. 25,000"
-            className="w-full border rounded-lg p-2 mt-2 focus:ring-2 focus:ring-emerald-400 outline-none"
+            className="w-full border rounded-lg p-2 mt-2"
           />
         </div>
 
         {/* SUMMARY */}
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white rounded-xl shadow p-3 text-center">
-            <p className="text-xs text-gray-500">Budget</p>
-            <p className="font-semibold text-gray-800">
-              {formatMoney(totalAllocated)}
-            </p>
+            <p className="text-xs text-gray-500">Planned</p>
+            <p className="font-semibold">{formatMoney(totalAllocated)}</p>
           </div>
 
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">Spent</p>
-            <p className="font-semibold text-gray-800">
-              {formatMoney(totalSpent)}
-            </p>
+            <p className="font-semibold">{formatMoney(totalSpent)}</p>
           </div>
 
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">Remaining</p>
-            <p
-              className={
-                totalRemaining < 0
-                  ? "text-red-500 font-semibold"
-                  : "text-emerald-600 font-semibold"
-              }
-            >
+            <p className={totalRemaining < 0 ? "text-red-500" : "text-emerald-600"}>
               {formatMoney(totalRemaining)}
             </p>
           </div>
         </div>
 
-        {/* CATEGORY CARDS */}
+        {/* HELP TEXT */}
+        <div className="text-xs text-gray-500 bg-white p-3 rounded-lg shadow">
+          💡 Enter what you earn → track what you spend → avoid overspending.
+        </div>
+
+        {/* CATEGORIES */}
         <div className="space-y-3">
-          {categories.map((cat) => (
-            <div key={cat.key} className="bg-white rounded-xl shadow p-4">
+          {categories.map((cat) => {
+            const Icon = icons[cat.key];
 
-              {/* TITLE */}
-              <div className="flex justify-between mb-2">
-                <span className="font-medium text-gray-700">
-                  {cat.name}
-                </span>
-                <span className="text-sm text-gray-500">
-                  {formatMoney(cat.allocated)}
-                </span>
-              </div>
+            return (
+              <div key={cat.key} className="bg-white rounded-xl shadow p-4">
 
-              {/* INPUT */}
-              <input
-                type="number"
-                value={cat.spent === 0 ? "" : cat.spent}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setState((s) => ({
-                    ...s,
-                    spending: {
-                      ...s.spending,
-                      [cat.key]: val >= 0 ? val : 0,
-                    },
-                  }));
-                }}
-                placeholder="Enter amount spent"
-                className="w-full border rounded-lg p-2 mb-2"
-              />
+                {/* TITLE */}
+                <div className="flex justify-between items-center mb-2">
+                  <div className="flex items-center gap-2">
+                    <Icon size={16} className="text-emerald-500" />
+                    <span className="text-gray-700 font-medium">
+                      {cat.name === "Misc" ? "Miscellaneous" : cat.name}
+                    </span>
+                  </div>
+                  <span className="text-sm text-gray-500">
+                    {formatMoney(cat.allocated)}
+                  </span>
+                </div>
 
-              {/* PROGRESS BAR */}
-              <div className="w-full bg-gray-200 h-2 rounded">
-                <div
-                  className={
-                    cat.isOver
-                      ? "bg-red-500 h-2 rounded"
-                      : "bg-emerald-500 h-2 rounded"
-                  }
-                  style={{
-                    width: `${Math.min(cat.percentUsed, 100)}%`,
+                {/* INPUT */}
+                <input
+                  type="number"
+                  value={cat.spent === 0 ? "" : cat.spent}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setState((s) => ({
+                      ...s,
+                      spending: {
+                        ...s.spending,
+                        [cat.key]: val >= 0 ? val : 0,
+                      },
+                    }));
                   }}
+                  placeholder="Enter spent"
+                  className="w-full border rounded-lg p-2 mb-2"
                 />
+
+                {/* PROGRESS */}
+                <div className="w-full bg-gray-200 h-2 rounded">
+                  <div
+                    className={
+                      cat.isOver
+                        ? "bg-red-500 h-2 rounded"
+                        : "bg-emerald-500 h-2 rounded"
+                    }
+                    style={{ width: `${Math.min(cat.percentUsed, 100)}%` }}
+                  />
+                </div>
+
+                {/* REMAINING */}
+                <p className="text-xs mt-1 text-gray-600">
+                  Remaining:{" "}
+                  <span className={cat.isOver ? "text-red-500" : "text-emerald-600"}>
+                    {formatMoney(cat.remaining)}
+                  </span>
+                </p>
+
               </div>
-
-              {/* REMAINING */}
-              <p className="text-sm mt-1">
-                Remaining:{" "}
-                <span
-                  className={
-                    cat.isOver ? "text-red-500" : "text-emerald-600"
-                  }
-                >
-                  {formatMoney(cat.remaining)}
-                </span>
-              </p>
-
-            </div>
-          ))}
+            );
+          })}
         </div>
 
       </div>
