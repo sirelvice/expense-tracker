@@ -10,23 +10,23 @@ import {
 } from "../lib/budget";
 
 import {
-  Home,
-  ShoppingCart,
-  Wallet,
-  Car,
-  Users,
-  HeartPulse,
-  Package
+  Home as HomeIcon,
+  ShoppingCart as ShoppingCartIcon,
+  Wallet as WalletIcon,
+  Car as CarIcon,
+  Users as UsersIcon,
+  HeartPulse as HeartPulseIcon,
+  Package as PackageIcon
 } from "lucide-react";
 
 const icons: Record<string, any> = {
-  rent: Home,
-  food: ShoppingCart,
-  savings: Wallet,
-  transport: Car,
-  family: Users,
-  health: HeartPulse,
-  misc: Package,
+  rent: HomeIcon,
+  food: ShoppingCartIcon,
+  savings: WalletIcon,
+  transport: CarIcon,
+  family: UsersIcon,
+  health: HeartPulseIcon,
+  misc: PackageIcon,
 };
 
 const currencyOptions = [
@@ -133,7 +133,7 @@ export default function Home() {
         </div>
 
         {/* HELP TEXT */}
-        <div className="text-xs text-gray-500 bg-white p-3 rounded-lg shadow">
+        <div className="text-xs text-gray-500 bg-white p-3 rounded-lg shadow text-center leading-relaxed">
           💡 Enter what you earn → track what you spend → avoid overspending.
         </div>
 
