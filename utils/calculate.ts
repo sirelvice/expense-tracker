@@ -8,10 +8,11 @@ export const rules = {
 };
 
 export function calculateBudget(income: number) {
-  const result: Record<string, number> = {};
+  const result: Record<keyof typeof rules, number> = {} as any;
 
   for (const key in rules) {
-    result[key] = income * rules[key];
+    const typedKey = key as keyof typeof rules;
+    result[typedKey] = income * rules[typedKey];
   }
 
   return result;
