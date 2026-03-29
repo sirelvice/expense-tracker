@@ -16,6 +16,8 @@ export default function Home() {
     spending: {},
   });
 
+  const [currency, setCurrency] = useState("KES");
+
   useEffect(() => {
     setState(loadState());
   }, []);
@@ -33,8 +35,8 @@ export default function Home() {
   const { totalAllocated, totalSpent, totalRemaining } =
     calcTotals(categories);
 
-  const formatKES = (value: number) =>
-    `KES ${value.toLocaleString()}`;
+  const formatMoney = (value: number) =>
+    `${currency} ${value.toLocaleString()}`;
 
   return (
     <main className="min-h-screen bg-gray-100 flex justify-center px-3 py-6">
@@ -45,6 +47,17 @@ export default function Home() {
           Expense Tracker
         </h1>
 
+        {/* CURRENCY SELECTOR */}
+        <select
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value)}
+          className="w-full border rounded-lg p-2"
+        >
+          <option value="KES">Kenyan Shilling (KES)</option>
+          <option value="USD">US Dollar (USD)</option>
+          <option value="EUR">Euro (EUR)</option>
+        </select>
+
         {/* INCOME CARD */}
         <div className="bg-white rounded-xl shadow p-4">
           <label className="text-sm text-gray-500">
@@ -53,15 +66,15 @@ export default function Home() {
 
           <input
             type="number"
-            value={state.income ?? ""}
+            value={state.income === 0 ? "" : state.income}
             onChange={(e) => {
-              const value = Math.max(0, Number(e.target.value));
+              const val = Number(e.target.value);
               setState((s) => ({
                 ...s,
-                income: value,
+                income: val >= 0 ? val : 0,
               }));
             }}
-            placeholder="e.g. 25,000 KES"
+            placeholder="e.g. 25,000"
             className="w-full border rounded-lg p-2 mt-2 focus:ring-2 focus:ring-emerald-400 outline-none"
           />
         </div>
@@ -71,14 +84,14 @@ export default function Home() {
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">Budget</p>
             <p className="font-semibold text-gray-800">
-              {formatKES(totalAllocated)}
+              {formatMoney(totalAllocated)}
             </p>
           </div>
 
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">Spent</p>
             <p className="font-semibold text-gray-800">
-              {formatKES(totalSpent)}
+              {formatMoney(totalSpent)}
             </p>
           </div>
 
@@ -91,7 +104,7 @@ export default function Home() {
                   : "text-emerald-600 font-semibold"
               }
             >
-              {formatKES(totalRemaining)}
+              {formatMoney(totalRemaining)}
             </p>
           </div>
         </div>
@@ -107,23 +120,24 @@ export default function Home() {
                   {cat.name}
                 </span>
                 <span className="text-sm text-gray-500">
-                  {formatKES(cat.allocated)}
+                  {formatMoney(cat.allocated)}
                 </span>
               </div>
 
               {/* INPUT */}
               <input
                 type="number"
-                value={cat.spent ?? ""}
-                onChange={(e) =>
+                value={cat.spent === 0 ? "" : cat.spent}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
                   setState((s) => ({
                     ...s,
                     spending: {
                       ...s.spending,
-                      [cat.key]: Number(e.target.value),
+                      [cat.key]: val >= 0 ? val : 0,
                     },
-                  }))
-                }
+                  }));
+                }}
                 placeholder="Enter amount spent"
                 className="w-full border rounded-lg p-2 mb-2"
               />
@@ -150,7 +164,7 @@ export default function Home() {
                     cat.isOver ? "text-red-500" : "text-emerald-600"
                   }
                 >
-                  {formatKES(cat.remaining)}
+                  {formatMoney(cat.remaining)}
                 </span>
               </p>
 
