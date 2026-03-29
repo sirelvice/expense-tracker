@@ -2,7 +2,10 @@ import "./globals.css";
 
 export const metadata = {
   title: "Expense Tracker",
-  description: "Track your spending",
+  description: "Track your expenses easily",
+  icons: {
+    icon: "/favicon.png",
+  },
 };
 
 export default function RootLayout({
