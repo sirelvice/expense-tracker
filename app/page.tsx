@@ -309,8 +309,9 @@ export default function Home() {
                   <span
                     className={cat.isOver ? "text-red-500" : "text-emerald-600"}
                   >
-                    {cat.remaining < 0 ? "Over Budget" : "Remaining"}:
-                    {formatMoney(cat.remaining)}
+                    {cat.remaining < 0
+                      ? `-${formatMoney(Math.abs(cat.remaining))}`
+                      : formatMoney(cat.remaining)}
                   </span>
                 </p>
               </div>
