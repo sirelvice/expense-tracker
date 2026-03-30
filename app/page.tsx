@@ -162,7 +162,7 @@ export default function Home() {
           </div>
 
           <div className="bg-white rounded-xl shadow p-3 text-center">
-            <p className="text-xs text-gray-500">Remaining</p>
+            <p className="text-xs text-gray-500">Overall Balance</p>
             <p
               className={
                 totalRemaining < 0 ? "text-red-500" : "text-emerald-600"
@@ -250,7 +250,7 @@ export default function Home() {
 
         {/* HELP */}
         <div className="text-xs text-gray-500 bg-white p-3 rounded-lg shadow text-center leading-relaxed mt-4">
-          💡 Enter what you earn → track what you spend → avoid overspending.
+          💡 Enter what you earn → track what you spend → avoid overspending
         </div>
 
         {/* CATEGORIES */}
@@ -305,10 +305,11 @@ export default function Home() {
                 </div>
 
                 <p className="text-xs text-gray-600">
-                  Remaining:{" "}
+                  Category Balance:{" "}
                   <span
                     className={cat.isOver ? "text-red-500" : "text-emerald-600"}
                   >
+                    {cat.remaining < 0 ? "Over Budget" : "Remaining"}:
                     {formatMoney(cat.remaining)}
                   </span>
                 </p>
