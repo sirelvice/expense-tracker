@@ -33,6 +33,9 @@ const currencyOptions = [
   { code: "KES", label: "🇰🇪 KES", example: "25,000" },
   { code: "USD", label: "🇺🇸 USD", example: "3,000" },
   { code: "EUR", label: "🇪🇺 EUR", example: "2,500" },
+  { code: "AUD", label: "🇦🇺 AUD", example: "4,000" },
+  // { code: "GBP", label: "🇬🇧 GBP", example: "2,000" },
+  // { code: "JPY", label: "🇯🇵 JPY", example: "300,000" },
 ];
 
 export default function Home() {
