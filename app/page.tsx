@@ -30,9 +30,9 @@ const icons: Record<string, any> = {
 };
 
 const currencyOptions = [
-  { code: "KES", label: "🇰🇪 KES" },
-  { code: "USD", label: "🇺🇸 USD" },
-  { code: "EUR", label: "🇪🇺 EUR" },
+  { code: "KES", label: "🇰🇪 KES", example: "25,000" },
+  { code: "USD", label: "🇺🇸 USD", example: "3,000" },
+  { code: "EUR", label: "🇪🇺 EUR", example: "2,500" },
 ];
 
 export default function Home() {
@@ -64,16 +64,28 @@ export default function Home() {
   const formatMoney = (value: number) =>
     `${currency} ${value.toLocaleString()}`;
 
+  const exampleValue =
+    currencyOptions.find((c) => c.code === currency)?.example || "25,000";
+
+  const resetAll = () => {
+    setState({
+      income: 0,
+      allocations: {},
+      spending: {},
+    });
+    localStorage.clear();
+  };
+
   return (
     <main className="min-h-screen bg-gray-100 flex justify-center px-3 py-6">
-      <div className="w-full max-w-md space-y-5">
+      <div className="w-full max-w-md space-y-6">
 
         {/* HEADER */}
         <div className="text-center">
-          <h1 className="text-xl font-semibold text-gray-800">
-            Expense Tracker
+          <h1 className="text-2xl font-bold text-gray-800">
+            Spendwise
           </h1>
-          <p className="text-xs text-gray-500">
+          <p className="text-sm text-gray-500 mt-1">
             Plan → Spend → Stay in control
           </p>
         </div>
@@ -82,7 +94,7 @@ export default function Home() {
         <select
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
-          className="w-full border rounded-lg p-2 bg-white"
+          className="w-full border rounded-lg p-2 bg-white shadow-sm"
         >
           {currencyOptions.map((c) => (
             <option key={c.code} value={c.code}>
@@ -92,7 +104,7 @@ export default function Home() {
         </select>
 
         {/* INCOME */}
-        <div className="bg-white rounded-xl shadow p-4">
+        <div className="bg-white rounded-xl shadow p-4 space-y-3">
           <label className="text-sm text-gray-500">
             Monthly Income
           </label>
@@ -107,9 +119,17 @@ export default function Home() {
                 income: val >= 0 ? val : 0,
               }));
             }}
-            placeholder="e.g. 25,000"
-            className="w-full border rounded-lg p-2 mt-2"
+            placeholder={`e.g. ${exampleValue}`}
+            className="w-full border rounded-lg p-2"
           />
+
+          {/* RESET BUTTON */}
+          <button
+            onClick={resetAll}
+            className="w-full text-sm bg-gray-200 hover:bg-gray-300 transition rounded-lg p-2"
+          >
+            Reset all values
+          </button>
         </div>
 
         {/* SUMMARY */}
@@ -132,7 +152,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* HELP TEXT */}
+        {/* HELP */}
         <div className="text-xs text-gray-500 bg-white p-3 rounded-lg shadow text-center leading-relaxed">
           💡 Enter what you earn → track what you spend → avoid overspending.
         </div>
@@ -143,22 +163,21 @@ export default function Home() {
             const Icon = icons[cat.key];
 
             return (
-              <div key={cat.key} className="bg-white rounded-xl shadow p-4">
+              <div key={cat.key} className="bg-white rounded-xl shadow p-4 space-y-2">
 
-                {/* TITLE */}
-                <div className="flex justify-between items-center mb-2">
-                  <div className="flex items-center gap-2">
-                    <Icon size={16} className="text-emerald-500" />
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-3">
+                    <Icon size={18} className="text-emerald-500" />
                     <span className="text-gray-700 font-medium">
                       {cat.name === "Misc" ? "Miscellaneous" : cat.name}
                     </span>
                   </div>
+
                   <span className="text-sm text-gray-500">
                     {formatMoney(cat.allocated)}
                   </span>
                 </div>
 
-                {/* INPUT */}
                 <input
                   type="number"
                   value={cat.spent === 0 ? "" : cat.spent}
@@ -172,11 +191,10 @@ export default function Home() {
                       },
                     }));
                   }}
-                  placeholder="Enter spent"
-                  className="w-full border rounded-lg p-2 mb-2"
+                  placeholder="Enter amount spent"
+                  className="w-full border rounded-lg p-2"
                 />
 
-                {/* PROGRESS */}
                 <div className="w-full bg-gray-200 h-2 rounded">
                   <div
                     className={
@@ -188,8 +206,7 @@ export default function Home() {
                   />
                 </div>
 
-                {/* REMAINING */}
-                <p className="text-xs mt-1 text-gray-600">
+                <p className="text-xs text-gray-600">
                   Remaining:{" "}
                   <span className={cat.isOver ? "text-red-500" : "text-emerald-600"}>
                     {formatMoney(cat.remaining)}
