@@ -64,6 +64,11 @@ export default function Home() {
   const { totalAllocated, totalSpent, totalRemaining } =
     calcTotals(categories);
 
+  const percentSpent =
+  totalAllocated > 0
+    ? Math.min((totalSpent / totalAllocated) * 100, 100)
+    : 0;
+
   const formatMoney = (value: number) =>
     `${currency} ${value.toLocaleString()}`;
 
@@ -82,12 +87,9 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-gray-100 flex justify-center px-3 py-6">
       <div className="w-full max-w-md space-y-6">
-
         {/* HEADER */}
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-800">
-            Spendwise
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-800">Spendwise</h1>
           <p className="text-sm text-gray-500 mt-1">
             Plan → Spend → Stay in control
           </p>
@@ -108,9 +110,7 @@ export default function Home() {
 
         {/* INCOME */}
         <div className="bg-white rounded-xl shadow p-4 space-y-3">
-          <label className="text-sm text-gray-500">
-            Monthly Income
-          </label>
+          <label className="text-sm text-gray-500">Monthly Income</label>
 
           <input
             type="number"
@@ -149,10 +149,40 @@ export default function Home() {
 
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">Remaining</p>
-            <p className={totalRemaining < 0 ? "text-red-500" : "text-emerald-600"}>
+            <p
+              className={
+                totalRemaining < 0 ? "text-red-500" : "text-emerald-600"
+              }
+            >
               {formatMoney(totalRemaining)}
             </p>
           </div>
+        </div>
+
+        {/* BUDGET USAGE */}
+        <div className="bg-white rounded-xl shadow-md p-4 space-y-2">
+          <div className="flex justify-between text-sm text-gray-600">
+            <span>Budget Usage</span>
+            <span>{percentSpent.toFixed(0)}%</span>
+          </div>
+
+          {/* Progress bar */}
+          <div className="w-full bg-gray-200 h-3 rounded-full">
+            <div
+              className={
+                percentSpent > 90
+                  ? "bg-red-500 h-3 rounded-full transition-all duration-500"
+                  : percentSpent > 60
+                    ? "bg-yellow-500 h-3 rounded-full transition-all duration-500"
+                    : "bg-emerald-500 h-3 rounded-full transition-all duration-500"
+              }
+              style={{ width: `${percentSpent}%` }}
+            />
+          </div>
+
+          <p className="text-xs text-gray-500 text-center">
+            You’ve used {percentSpent.toFixed(0)}% of your budget
+          </p>
         </div>
 
         {/* HELP */}
@@ -166,8 +196,10 @@ export default function Home() {
             const Icon = icons[cat.key];
 
             return (
-              <div key={cat.key} className="bg-white rounded-xl shadow p-4 space-y-2">
-
+              <div
+                key={cat.key}
+                className="bg-white rounded-xl shadow p-4 space-y-2"
+              >
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                     <Icon size={18} className="text-emerald-500" />
@@ -211,16 +243,16 @@ export default function Home() {
 
                 <p className="text-xs text-gray-600">
                   Remaining:{" "}
-                  <span className={cat.isOver ? "text-red-500" : "text-emerald-600"}>
+                  <span
+                    className={cat.isOver ? "text-red-500" : "text-emerald-600"}
+                  >
                     {formatMoney(cat.remaining)}
                   </span>
                 </p>
-
               </div>
             );
           })}
         </div>
-
       </div>
     </main>
   );
