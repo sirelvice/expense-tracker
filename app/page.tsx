@@ -19,6 +19,13 @@ import {
   Package as PackageIcon
 } from "lucide-react";
 
+import {
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+} from "recharts";
+
 const icons: Record<string, any> = {
   rent: HomeIcon,
   food: ShoppingCartIcon,
@@ -69,6 +76,13 @@ export default function Home() {
     ? Math.min((totalSpent / totalAllocated) * 100, 100)
     : 0;
 
+  const chartData = categories
+    .filter((c) => c.spent > 0)
+    .map((c) => ({
+      name: c.name,
+      value: c.spent,
+    }));
+
   const formatMoney = (value: number) =>
     `${currency} ${value.toLocaleString()}`;
 
@@ -86,7 +100,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-gray-100 flex justify-center px-3 py-6">
-      <div className="w-full max-w-md space-y-6">
+      <div className="w-full max-w-md space-y-7">
         {/* HEADER */}
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-800">Spendwise</h1>
@@ -185,8 +199,57 @@ export default function Home() {
           </p>
         </div>
 
+        {/* SPENDING CHART */}
+        <div className="bg-white rounded-xl shadow-md p-4 space-y-3">
+          <h3 className="text-sm font-medium text-gray-600">
+            Spending Breakdown
+          </h3>
+
+          {chartData.length === 0 ? (
+            <div className="h-40 flex items-center justify-center">
+              <p className="text-sm text-gray-400">
+                No spending yet — start entering amounts
+              </p>
+            </div>
+          ) : (
+            <div className="w-full flex justify-center">
+              <PieChart width={220} height={220}>
+                <Pie
+                  data={chartData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                >
+                  {chartData.map((_, index) => (
+                    <Cell
+                      key={index}
+                      fill={
+                        [
+                          "#10b981",
+                          "#3b82f6",
+                          "#f59e0b",
+                          "#ef4444",
+                          "#8b5cf6",
+                          "#14b8a6",
+                          "#f97316",
+                        ][index % 7]
+                      }
+                    />
+                  ))}
+                </Pie>
+              </PieChart>
+            </div>
+          )}
+
+          <p className="text-xs text-gray-400 text-center">
+            Based on your spending
+          </p>
+        </div>
+
         {/* HELP */}
-        <div className="text-xs text-gray-500 bg-white p-3 rounded-lg shadow text-center leading-relaxed">
+        <div className="text-xs text-gray-500 bg-white p-3 rounded-lg shadow text-center leading-relaxed mt-4">
           💡 Enter what you earn → track what you spend → avoid overspending.
         </div>
 
