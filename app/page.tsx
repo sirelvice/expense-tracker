@@ -26,6 +26,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
+import ParticlesBg from "../src/components/ParticlesBg";
+
 const icons: Record<string, any> = {
   rent: HomeIcon,
   food: ShoppingCartIcon,
@@ -99,7 +101,8 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-100 flex justify-center px-3 py-6">
+    <main className="relative min-h-screen bg-gray-100 flex justify-center px-3 py-6">
+      <ParticlesBg />
       <div className="w-full max-w-md space-y-7">
         {/* HEADER */}
         <div className="text-center">
