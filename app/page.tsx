@@ -101,13 +101,13 @@ export default function Home() {
   };
 
   return (
-    <main className="relative min-h-screen bg-gray-100 flex justify-center px-3 py-6">
+    <main className="relative min-h-screen bg-gradient-to-br from-gray-50 to-gray-200 flex justify-center px-3 py-6">
       <ParticlesBg />
-      <div className="w-full max-w-md space-y-7">
+      <div className="w-full max-w-md space-y-6 bg-white/70 backdrop-blur-md p-5 rounded-2xl shadow-lg">
         {/* HEADER */}
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-800">Spendwise</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl font-bold text-center text-gray-900 tracking-tight">Spendwise</h1>
+          <p className="text-sm text-gray-600 text-sm mt-1">
             Plan → Spend → Stay in control
           </p>
         </div>
@@ -116,7 +116,7 @@ export default function Home() {
         <select
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
-          className="w-full border rounded-lg p-2 bg-white shadow-sm"
+          className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
         >
           {currencyOptions.map((c) => (
             <option key={c.code} value={c.code}>
@@ -127,7 +127,7 @@ export default function Home() {
 
         {/* INCOME */}
         <div className="bg-white rounded-xl shadow p-4 space-y-3">
-          <label className="text-sm text-gray-500">Monthly Income</label>
+          <label className="text-sm text-gray-600 text-sm">Monthly Income</label>
 
           <input
             type="number"
@@ -140,7 +140,7 @@ export default function Home() {
               }));
             }}
             placeholder={`e.g. ${exampleValue}`}
-            className="w-full border rounded-lg p-2"
+            className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
           />
 
           {/* RESET BUTTON */}
@@ -155,17 +155,17 @@ export default function Home() {
         {/* SUMMARY */}
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white rounded-xl shadow p-3 text-center">
-            <p className="text-xs text-gray-500">Planned</p>
+            <p className="text-xs text-gray-600 text-sm">Planned</p>
             <p className="font-semibold">{formatMoney(totalAllocated)}</p>
           </div>
 
           <div className="bg-white rounded-xl shadow p-3 text-center">
-            <p className="text-xs text-gray-500">Spent</p>
+            <p className="text-xs text-gray-600 text-sm">Spent</p>
             <p className="font-semibold">{formatMoney(totalSpent)}</p>
           </div>
 
           <div className="bg-white rounded-xl shadow p-3 text-center">
-            <p className="text-xs text-gray-500">Overall Balance</p>
+            <p className="text-xs text-gray-600 text-sm">Overall Balance</p>
             <p
               className={
                 totalRemaining < 0 ? "text-red-500" : "text-emerald-600"
@@ -177,7 +177,7 @@ export default function Home() {
         </div>
 
         {/* BUDGET USAGE */}
-        <div className="bg-white rounded-xl shadow-md p-4 space-y-2">
+        <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition duration-200 p-4 space-y-2">
           <div className="flex justify-between text-sm text-gray-600">
             <span>Budget Usage</span>
             <span>{percentSpent.toFixed(0)}%</span>
@@ -197,14 +197,14 @@ export default function Home() {
             />
           </div>
 
-          <p className="text-xs text-gray-500 text-center">
+          <p className="text-xs text-gray-600 text-sm text-center">
             You’ve used {percentSpent.toFixed(0)}% of your budget
           </p>
         </div>
 
         {/* SPENDING CHART */}
-        <div className="bg-white rounded-xl shadow-md p-4 space-y-3">
-          <h3 className="text-sm font-medium text-gray-600">
+        <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition duration-200 p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-gray-700 tracking-wide text-center">
             Spending Breakdown
           </h3>
 
@@ -252,7 +252,7 @@ export default function Home() {
         </div>
 
         {/* HELP */}
-        <div className="text-xs text-gray-500 bg-white p-3 rounded-lg shadow text-center leading-relaxed mt-4">
+        <div className="text-xs text-gray-600 text-sm bg-white p-3 rounded-lg shadow text-center leading-relaxed mt-4">
           💡 Enter what you earn → track what you spend → avoid overspending
         </div>
 
@@ -274,7 +274,7 @@ export default function Home() {
                     </span>
                   </div>
 
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-gray-600">
                     {formatMoney(cat.allocated)}
                   </span>
                 </div>
@@ -293,7 +293,7 @@ export default function Home() {
                     }));
                   }}
                   placeholder="Enter amount spent"
-                  className="w-full border rounded-lg p-2"
+                  className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
                 />
 
                 <div className="w-full bg-gray-200 h-2 rounded">
