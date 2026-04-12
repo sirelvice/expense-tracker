@@ -117,9 +117,9 @@ export default function Home() {
   };
 
   return (
-    <main className="relative min-h-screen bg-gradient-to-br from-gray-50 to-gray-200 flex justify-center px-3 py-6">
+    <main className="relative min-h-screen bg-gradient-to-br from-gray-50 to-gray-200 flex justify-center items-start px-3 py-6 sm:px-6">
       <ParticlesBg />
-      <div className="w-full max-w-md space-y-6 bg-white/70 backdrop-blur-md p-5 rounded-2xl shadow-lg">
+      <div className="w-full max-w-md space-y-6 bg-white/70 backdrop-blur-md p-4 sm:p-5 rounded-2xl shadow-lg">
 
         {/* HEADER */}
         <div className="text-center">
