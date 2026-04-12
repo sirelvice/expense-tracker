@@ -237,14 +237,16 @@ export default function Home() {
               </PieChart>
 
               {/* Legend */}
-              <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 16px" }}>
                 {chartData.map((entry, index) => (
-                  <div key={entry.name} className="flex items-center gap-1.5">
+                  <div key={entry.name} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                     <div
-                      className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                       style={{
-                        backgroundColor:
-                          CHART_COLORS[index % CHART_COLORS.length],
+                        width: 10,
+                        height: 10,
+                        borderRadius: "50%",
+                        flexShrink: 0,
+                        backgroundColor: CHART_COLORS[index % CHART_COLORS.length],
                       }}
                     />
                     <span className="text-xs text-gray-600">{entry.name}</span>
@@ -271,9 +273,8 @@ export default function Home() {
             return (
               <div
                 key={cat.key}
-                className={`bg-white rounded-xl shadow p-4 space-y-2 transition-all duration-200 ${
-                  cat.isOver ? "ring-1 ring-red-200" : ""
-                }`}
+                className="bg-white rounded-xl shadow p-4 space-y-2 transition-all duration-200"
+                style={cat.isOver ? { border: "1px solid #fecaca" } : {}}
               >
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
@@ -286,7 +287,7 @@ export default function Home() {
                     </span>
                     {/* Overspent badge */}
                     {cat.isOver && (
-                      <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-medium">
+                      <span className="ml-1 text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-medium">
                         Over
                       </span>
                     )}
