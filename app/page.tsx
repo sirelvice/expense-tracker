@@ -277,24 +277,25 @@ export default function Home() {
                 style={cat.isOver ? { border: "1px solid #fecaca" } : {}}
               >
                 <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <Icon
                       size={18}
                       className={cat.isOver ? "text-red-400" : "text-emerald-500"}
                     />
-                    <span className="text-gray-700 font-medium">
+                    <span className={`font-medium ${cat.isOver ? "text-red-500" : "text-gray-700"}`}>
                       {cat.name === "Misc" ? "Miscellaneous" : cat.name}
                     </span>
-                    {/* Overspent badge */}
+                  </div>
+                  <div className="flex items-center gap-2">
                     {cat.isOver && (
-                      <span className="ml-1 text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-medium">
-                        Over
+                      <span style={{ fontSize: 11, background: "#fee2e2", color: "#dc2626", padding: "1px 7px", borderRadius: 99 }}>
+                        over budget
                       </span>
                     )}
+                    <span className="text-sm text-gray-500">
+                      {formatMoney(cat.allocated)}
+                    </span>
                   </div>
-                  <span className="text-sm text-gray-500">
-                    {formatMoney(cat.allocated)}
-                  </span>
                 </div>
 
                 <input
