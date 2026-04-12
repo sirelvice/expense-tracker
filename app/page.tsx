@@ -86,7 +86,9 @@ export default function Home() {
     }));
 
   const formatMoney = (value: number) =>
-    `${currency} ${value.toLocaleString()}`;
+    value < 0
+      ? `-${currency} ${Math.abs(value).toLocaleString()}`
+      : `${currency} ${value.toLocaleString()}`;
 
   const exampleValue =
     currencyOptions.find((c) => c.code === currency)?.example || "25,000";
@@ -337,9 +339,7 @@ export default function Home() {
                   <span
                     className={cat.isOver ? "text-red-500" : "text-emerald-600"}
                   >
-                    {cat.remaining < 0
-                      ? `-${formatMoney(Math.abs(cat.remaining))}`
-                      : formatMoney(cat.remaining)}
+                    {formatMoney(cat.remaining)}
                   </span>
                 </p>
               </div>
