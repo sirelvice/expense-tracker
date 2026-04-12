@@ -4,9 +4,15 @@ import { useState, useEffect } from "react";
 import {
   calcCategories,
   calcTotals,
-  loadState,
-  saveState,
-  type BudgetState,
+  loadGlobal,
+  saveGlobal,
+  loadSpending,
+  saveSpending,
+  clearMonth,
+  monthLabel,
+  currentMonth,
+  prevMonth,
+  nextMonth,
 } from "../lib/budget";
 
 import {
@@ -17,6 +23,8 @@ import {
   Users as UsersIcon,
   HeartPulse as HeartPulseIcon,
   Package as PackageIcon,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import { PieChart, Pie, Cell } from "recharts";
@@ -51,27 +59,36 @@ const currencyOptions = [
 ];
 
 export default function Home() {
-  const [state, setState] = useState<BudgetState>({
-    income: 0,
-    allocations: {},
-    spending: {},
-  });
-
+  const [month, setMonth]       = useState(currentMonth());
+  const [income, setIncome]     = useState(0);
+  const [spending, setSpending] = useState<Record<string, number>>({});
   const [currency, setCurrency] = useState("KES");
 
+  // Load global (income + currency) once on mount
   useEffect(() => {
-    setState(loadState());
+    const g = loadGlobal();
+    setIncome(g.income);
+    setCurrency(g.currency);
   }, []);
 
+  // Load spending whenever month changes
   useEffect(() => {
-    saveState(state);
-  }, [state]);
+    setSpending(loadSpending(month));
+  }, [month]);
 
-  const categories = calcCategories(
-    state.income,
-    state.allocations,
-    state.spending
-  );
+  // Save global whenever income or currency changes
+  useEffect(() => {
+    saveGlobal({ income, allocations: {}, currency });
+  }, [income, currency]);
+
+  // Save spending whenever it changes
+  useEffect(() => {
+    saveSpending(month, spending);
+  }, [spending]);
+
+  const isCurrentMonth = month === currentMonth();
+
+  const categories = calcCategories(income, {}, spending);
 
   const { totalAllocated, totalSpent, totalRemaining } =
     calcTotals(categories);
@@ -94,9 +111,9 @@ export default function Home() {
   const exampleValue =
     currencyOptions.find((c) => c.code === currency)?.example || "25,000";
 
-  const resetAll = () => {
-    setState({ income: 0, allocations: {}, spending: {} });
-    localStorage.clear();
+  const resetMonth = () => {
+    clearMonth(month);
+    setSpending({});
   };
 
   return (
@@ -112,6 +129,35 @@ export default function Home() {
           <p className="text-sm text-gray-600 mt-1">
             Plan → Spend → Stay in control
           </p>
+        </div>
+
+        {/* MONTH SWITCHER */}
+        <div className="bg-white rounded-xl shadow p-3 flex items-center justify-between">
+          <button
+            onClick={() => setMonth(prevMonth(month))}
+            className="p-1.5 rounded-lg hover:bg-gray-100 transition text-gray-500"
+          >
+            <ChevronLeft size={18} />
+          </button>
+
+          <div className="text-center">
+            <p className="text-sm font-semibold text-gray-800">{monthLabel(month)}</p>
+            {!isCurrentMonth && (
+              <p className="text-xs text-gray-400 mt-0.5">past month</p>
+            )}
+          </div>
+
+          <button
+            onClick={() => setMonth(nextMonth(month))}
+            disabled={isCurrentMonth}
+            className={`p-1.5 rounded-lg transition ${
+              isCurrentMonth
+                ? "text-gray-200 cursor-not-allowed"
+                : "hover:bg-gray-100 text-gray-500"
+            }`}
+          >
+            <ChevronRight size={18} />
+          </button>
         </div>
 
         {/* CURRENCY */}
@@ -132,19 +178,19 @@ export default function Home() {
           <label className="text-sm text-gray-600">Monthly Income</label>
           <input
             type="number"
-            value={state.income === 0 ? "" : state.income}
+            value={income === 0 ? "" : income}
             onChange={(e) => {
               const val = Number(e.target.value);
-              setState((s) => ({ ...s, income: val >= 0 ? val : 0 }));
+              setIncome(val >= 0 ? val : 0);
             }}
             placeholder={`e.g. ${exampleValue}`}
             className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
           />
           <button
-            onClick={resetAll}
+            onClick={resetMonth}
             className="w-full text-sm bg-gray-200 hover:bg-gray-300 transition rounded-lg p-2"
           >
-            Reset all values
+            Reset {monthLabel(month)} spending
           </button>
         </div>
 
@@ -216,7 +262,6 @@ export default function Home() {
               </p>
             </div>
           ) : (
-            // Fix: legend is below the chart, not beside it
             <div className="flex flex-col items-center gap-3">
               <PieChart width={220} height={220}>
                 <Pie
@@ -303,12 +348,9 @@ export default function Home() {
                   value={cat.spent === 0 ? "" : cat.spent}
                   onChange={(e) => {
                     const val = Number(e.target.value);
-                    setState((s) => ({
+                    setSpending((s) => ({
                       ...s,
-                      spending: {
-                        ...s.spending,
-                        [cat.key]: val >= 0 ? val : 0,
-                      },
+                      [cat.key]: val >= 0 ? val : 0,
                     }));
                   }}
                   placeholder="Enter amount spent"
