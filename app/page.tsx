@@ -106,7 +106,9 @@ export default function Home() {
       <div className="w-full max-w-md space-y-6 bg-white/70 backdrop-blur-md p-5 rounded-2xl shadow-lg">
         {/* HEADER */}
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-center text-gray-900 tracking-tight">Spendwise</h1>
+          <h1 className="text-2xl font-bold text-center text-gray-900 tracking-tight">
+            Spendwise
+          </h1>
           <p className="text-sm text-gray-600 text-sm mt-1">
             Plan → Spend → Stay in control
           </p>
@@ -127,7 +129,9 @@ export default function Home() {
 
         {/* INCOME */}
         <div className="bg-white rounded-xl shadow p-4 space-y-3">
-          <label className="text-sm text-gray-600 text-sm">Monthly Income</label>
+          <label className="text-sm text-gray-600 text-sm">
+            Monthly Income
+          </label>
 
           <input
             type="number"
@@ -243,6 +247,27 @@ export default function Home() {
                   ))}
                 </Pie>
               </PieChart>
+              <div className="flex flex-wrap justify-center gap-2 mt-2">
+                {chartData.map((entry, index) => (
+                  <div key={entry.name} className="flex items-center gap-1">
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{
+                        backgroundColor: [
+                          "#10b981",
+                          "#3b82f6",
+                          "#f59e0b",
+                          "#ef4444",
+                          "#8b5cf6",
+                          "#14b8a6",
+                          "#f97316",
+                        ][index % 7],
+                      }}
+                    />
+                    <span className="text-xs text-gray-600">{entry.name}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
