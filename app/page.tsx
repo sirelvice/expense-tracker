@@ -27,11 +27,13 @@ import {
   ChevronRight,
 } from "lucide-react";
 
+import type { LucideIcon } from "lucide-react";
+
 import { PieChart, Pie, Cell } from "recharts";
 
 import ParticlesBg from "../src/components/ParticlesBg";
 
-const icons: Record<string, any> = {
+const icons: Record<string, LucideIcon> = {
   rent: HomeIcon,
   food: ShoppingCartIcon,
   savings: WalletIcon,
@@ -59,8 +61,8 @@ const currencyOptions = [
 ];
 
 export default function Home() {
-  const [month, setMonth]       = useState(currentMonth());
-  const [income, setIncome]     = useState(0);
+  const [month, setMonth] = useState(currentMonth());
+  const [income, setIncome] = useState(0);
   const [spending, setSpending] = useState<Record<string, number>>({});
   const [currency, setCurrency] = useState("KES");
 
@@ -78,13 +80,17 @@ export default function Home() {
 
   // Save global whenever income or currency changes
   useEffect(() => {
-    saveGlobal({ income, allocations: {}, currency });
+    saveGlobal({
+      income,
+      allocations: {},
+      currency,
+    });
   }, [income, currency]);
 
-  // Save spending whenever it changes
+  // Save spending whenever month or spending changes
   useEffect(() => {
     saveSpending(month, spending);
-  }, [spending]);
+  }, [month, spending]);
 
   const isCurrentMonth = month === currentMonth();
 
@@ -100,7 +106,10 @@ export default function Home() {
 
   const chartData = categories
     .filter((c) => c.spent > 0)
-    .map((c) => ({ name: c.name, value: c.spent }));
+    .map((c) => ({
+      name: c.name,
+      value: c.spent,
+    }));
 
   // Fix: properly handles negatives, e.g. "-KES 1,000"
   const formatMoney = (value: number) =>
@@ -109,7 +118,8 @@ export default function Home() {
       : `${currency} ${value.toLocaleString()}`;
 
   const exampleValue =
-    currencyOptions.find((c) => c.code === currency)?.example || "25,000";
+    currencyOptions.find((c) => c.code === currency)?.example ||
+    "25,000";
 
   const resetMonth = () => {
     clearMonth(month);
@@ -119,13 +129,14 @@ export default function Home() {
   return (
     <main className="relative min-h-screen bg-gradient-to-br from-gray-50 to-gray-200 flex justify-center items-start px-3 py-6 sm:px-6">
       <ParticlesBg />
-      <div className="w-full max-w-md space-y-6 bg-white/70 backdrop-blur-md p-4 sm:p-5 rounded-2xl shadow-lg">
 
+      <div className="w-full max-w-md space-y-6 bg-white/70 backdrop-blur-md p-4 sm:p-5 rounded-2xl shadow-lg">
         {/* HEADER */}
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             Spendwise
           </h1>
+
           <p className="text-sm text-gray-600 mt-1">
             Plan → Spend → Stay in control
           </p>
@@ -136,14 +147,20 @@ export default function Home() {
           <button
             onClick={() => setMonth(prevMonth(month))}
             className="p-1.5 rounded-lg hover:bg-gray-100 transition text-gray-500"
+            aria-label="Previous month"
           >
             <ChevronLeft size={18} />
           </button>
 
           <div className="text-center">
-            <p className="text-sm font-semibold text-gray-800">{monthLabel(month)}</p>
+            <p className="text-sm font-semibold text-gray-800">
+              {monthLabel(month)}
+            </p>
+
             {!isCurrentMonth && (
-              <p className="text-xs text-gray-400 mt-0.5">past month</p>
+              <p className="text-xs text-gray-400 mt-0.5">
+                past month
+              </p>
             )}
           </div>
 
@@ -155,6 +172,7 @@ export default function Home() {
                 ? "text-gray-200 cursor-not-allowed"
                 : "hover:bg-gray-100 text-gray-500"
             }`}
+            aria-label="Next month"
           >
             <ChevronRight size={18} />
           </button>
@@ -165,6 +183,7 @@ export default function Home() {
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
           className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
+          aria-label="Select currency"
         >
           {currencyOptions.map((c) => (
             <option key={c.code} value={c.code}>
@@ -175,9 +194,17 @@ export default function Home() {
 
         {/* INCOME */}
         <div className="bg-white rounded-xl shadow p-4 space-y-3">
-          <label className="text-sm text-gray-600">Monthly Income</label>
+          <label
+            htmlFor="monthly-income"
+            className="text-sm text-gray-600"
+          >
+            Monthly Income
+          </label>
+
           <input
+            id="monthly-income"
             type="number"
+            min="0"
             value={income === 0 ? "" : income}
             onChange={(e) => {
               const val = Number(e.target.value);
@@ -186,6 +213,7 @@ export default function Home() {
             placeholder={`e.g. ${exampleValue}`}
             className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
           />
+
           <button
             onClick={resetMonth}
             className="w-full text-sm bg-gray-200 hover:bg-gray-300 transition rounded-lg p-2"
@@ -198,17 +226,26 @@ export default function Home() {
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">Planned</p>
-            <p className="font-semibold text-sm">{formatMoney(totalAllocated)}</p>
+            <p className="font-semibold text-sm">
+              {formatMoney(totalAllocated)}
+            </p>
           </div>
+
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">Spent</p>
-            <p className="font-semibold text-sm">{formatMoney(totalSpent)}</p>
+            <p className="font-semibold text-sm">
+              {formatMoney(totalSpent)}
+            </p>
           </div>
+
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">Balance</p>
+
             <p
               className={`font-semibold text-sm ${
-                totalRemaining < 0 ? "text-red-500" : "text-emerald-600"
+                totalRemaining < 0
+                  ? "text-red-500"
+                  : "text-emerald-600"
               }`}
             >
               {formatMoney(totalRemaining)}
@@ -220,32 +257,35 @@ export default function Home() {
         <div className="bg-white rounded-xl shadow-md p-4 space-y-2">
           <div className="flex justify-between text-sm text-gray-600">
             <span>Budget Usage</span>
+
             <span
               className={
                 percentSpent > 90
                   ? "text-red-500 font-semibold"
                   : percentSpent > 60
-                  ? "text-yellow-600 font-semibold"
-                  : "text-emerald-600"
+                    ? "text-yellow-600 font-semibold"
+                    : "text-emerald-600"
               }
             >
               {percentSpent.toFixed(0)}%
             </span>
           </div>
+
           <div className="w-full bg-gray-200 h-3 rounded-full">
             <div
               className={`h-3 rounded-full transition-all duration-500 ${
                 percentSpent > 90
                   ? "bg-red-500"
                   : percentSpent > 60
-                  ? "bg-yellow-500"
-                  : "bg-emerald-500"
+                    ? "bg-yellow-500"
+                    : "bg-emerald-500"
               }`}
               style={{ width: `${percentSpent}%` }}
             />
           </div>
+
           <p className="text-xs text-gray-500 text-center">
-            You've used {percentSpent.toFixed(0)}% of your budget
+            You&apos;ve used {percentSpent.toFixed(0)}% of your budget
           </p>
         </div>
 
@@ -275,26 +315,50 @@ export default function Home() {
                   {chartData.map((_, index) => (
                     <Cell
                       key={index}
-                      fill={CHART_COLORS[index % CHART_COLORS.length]}
+                      fill={
+                        CHART_COLORS[
+                          index % CHART_COLORS.length
+                        ]
+                      }
                     />
                   ))}
                 </Pie>
               </PieChart>
 
-              {/* Legend */}
-              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 16px" }}>
+              {/* LEGEND */}
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: "8px 16px",
+                }}
+              >
                 {chartData.map((entry, index) => (
-                  <div key={entry.name} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  <div
+                    key={entry.name}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
                     <div
                       style={{
                         width: 10,
                         height: 10,
                         borderRadius: "50%",
                         flexShrink: 0,
-                        backgroundColor: CHART_COLORS[index % CHART_COLORS.length],
+                        backgroundColor:
+                          CHART_COLORS[
+                            index % CHART_COLORS.length
+                          ],
                       }}
                     />
-                    <span className="text-xs text-gray-600">{entry.name}</span>
+
+                    <span className="text-xs text-gray-600">
+                      {entry.name}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -308,46 +372,86 @@ export default function Home() {
 
         {/* HELP */}
         <div className="text-xs text-gray-600 bg-white p-3 rounded-lg shadow text-center leading-relaxed">
-          💡 Enter what you earn → track what you spend → avoid overspending
+          💡 Enter what you earn → track what you spend → avoid
+          overspending
         </div>
 
         {/* CATEGORIES */}
         <div className="space-y-3">
           {categories.map((cat) => {
             const Icon = icons[cat.key];
+
             return (
               <div
                 key={cat.key}
                 className="bg-white rounded-xl shadow p-4 space-y-2 transition-all duration-200"
-                style={cat.isOver ? { border: "1px solid #fecaca" } : {}}
+                style={
+                  cat.isOver
+                    ? { border: "1px solid #fecaca" }
+                    : {}
+                }
               >
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-2">
                     <Icon
                       size={18}
-                      className={cat.isOver ? "text-red-400" : "text-emerald-500"}
+                      aria-hidden="true"
+                      className={
+                        cat.isOver
+                          ? "text-red-400"
+                          : "text-emerald-500"
+                      }
                     />
-                    <span className={`font-medium ${cat.isOver ? "text-red-500" : "text-gray-700"}`}>
-                      {cat.name === "Misc" ? "Miscellaneous" : cat.name}
+
+                    <span
+                      className={`font-medium ${
+                        cat.isOver
+                          ? "text-red-500"
+                          : "text-gray-700"
+                      }`}
+                    >
+                      {cat.name === "Misc"
+                        ? "Miscellaneous"
+                        : cat.name}
                     </span>
                   </div>
+
                   <div className="flex items-center gap-2">
                     {cat.isOver && (
-                      <span style={{ fontSize: 11, background: "#fee2e2", color: "#dc2626", padding: "1px 7px", borderRadius: 99 }}>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          background: "#fee2e2",
+                          color: "#dc2626",
+                          padding: "1px 7px",
+                          borderRadius: 99,
+                        }}
+                      >
                         over budget
                       </span>
                     )}
+
                     <span className="text-sm text-gray-500">
                       {formatMoney(cat.allocated)}
                     </span>
                   </div>
                 </div>
 
+                <label
+                  htmlFor={`spending-${cat.key}`}
+                  className="sr-only"
+                >
+                  Amount spent on {cat.name}
+                </label>
+
                 <input
+                  id={`spending-${cat.key}`}
                   type="number"
+                  min="0"
                   value={cat.spent === 0 ? "" : cat.spent}
                   onChange={(e) => {
                     const val = Number(e.target.value);
+
                     setSpending((s) => ({
                       ...s,
                       [cat.key]: val >= 0 ? val : 0,
@@ -364,9 +468,16 @@ export default function Home() {
                 <div className="w-full bg-gray-200 h-2 rounded-full">
                   <div
                     className={`h-2 rounded-full transition-all duration-300 ${
-                      cat.isOver ? "bg-red-500" : "bg-emerald-500"
+                      cat.isOver
+                        ? "bg-red-500"
+                        : "bg-emerald-500"
                     }`}
-                    style={{ width: `${Math.min(cat.percentUsed, 100)}%` }}
+                    style={{
+                      width: `${Math.min(
+                        cat.percentUsed,
+                        100
+                      )}%`,
+                    }}
                   />
                 </div>
 
@@ -374,7 +485,9 @@ export default function Home() {
                   Balance:{" "}
                   <span
                     className={`font-medium ${
-                      cat.isOver ? "text-red-500" : "text-emerald-600"
+                      cat.isOver
+                        ? "text-red-500"
+                        : "text-emerald-600"
                     }`}
                   >
                     {formatMoney(cat.remaining)}
