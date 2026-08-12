@@ -11,10 +11,7 @@ export type Currency =
 
 export interface GlobalState {
   income: number;
-  allocations: Record<
-    CategoryKey,
-    number
-  >;
+  allocations: Record<CategoryKey, number>;
   currency: Currency;
 }
 
@@ -33,9 +30,7 @@ function isBrowser(): boolean {
   return typeof window !== "undefined";
 }
 
-function safeAmount(
-  value: unknown
-): number {
+function safeAmount(value: unknown): number {
   if (typeof value !== "number") {
     return 0;
   }
@@ -56,6 +51,32 @@ function isCurrency(
     value === "EUR" ||
     value === "AUD"
   );
+}
+
+function isValidMonth(month: string): boolean {
+  if (!/^\d{4}-\d{2}$/.test(month)) {
+    return false;
+  }
+
+  const [year, monthNumber] =
+    month.split("-").map(Number);
+
+  return (
+    year >= 2000 &&
+    year <= 2100 &&
+    monthNumber >= 1 &&
+    monthNumber <= 12
+  );
+}
+
+function createDefaultGlobalState(): GlobalState {
+  return {
+    income: DEFAULT_GLOBAL_STATE.income,
+    allocations: {
+      ...DEFAULT_GLOBAL_STATE.allocations,
+    },
+    currency: DEFAULT_GLOBAL_STATE.currency,
+  };
 }
 
 function sanitizeAllocations(
@@ -117,8 +138,7 @@ function sanitizeSpending(
   for (const [key, amount] of Object.entries(
     source
   )) {
-    spending[key] =
-      safeAmount(amount);
+    spending[key] = safeAmount(amount);
   }
 
   return spending;
@@ -126,7 +146,7 @@ function sanitizeSpending(
 
 export function loadGlobal(): GlobalState {
   if (!isBrowser()) {
-    return DEFAULT_GLOBAL_STATE;
+    return createDefaultGlobalState();
   }
 
   try {
@@ -136,7 +156,7 @@ export function loadGlobal(): GlobalState {
       );
 
     if (!raw) {
-      return DEFAULT_GLOBAL_STATE;
+      return createDefaultGlobalState();
     }
 
     const parsed: unknown =
@@ -147,7 +167,7 @@ export function loadGlobal(): GlobalState {
       parsed === null ||
       Array.isArray(parsed)
     ) {
-      return DEFAULT_GLOBAL_STATE;
+      return createDefaultGlobalState();
     }
 
     const data =
@@ -171,7 +191,7 @@ export function loadGlobal(): GlobalState {
         : "KES",
     };
   } catch {
-    return DEFAULT_GLOBAL_STATE;
+    return createDefaultGlobalState();
   }
 }
 
@@ -208,7 +228,10 @@ export function saveGlobal(
 export function loadSpending(
   month: string
 ): Record<string, number> {
-  if (!isBrowser()) {
+  if (
+    !isBrowser() ||
+    !isValidMonth(month)
+  ) {
     return {};
   }
 
@@ -232,12 +255,12 @@ export function loadSpending(
 
 export function saveSpending(
   month: string,
-  spending: Record<
-    string,
-    number
-  >
+  spending: Record<string, number>
 ): void {
-  if (!isBrowser()) {
+  if (
+    !isBrowser() ||
+    !isValidMonth(month)
+  ) {
     return;
   }
 
@@ -256,7 +279,10 @@ export function saveSpending(
 export function clearMonth(
   month: string
 ): void {
-  if (!isBrowser()) {
+  if (
+    !isBrowser() ||
+    !isValidMonth(month)
+  ) {
     return;
   }
 
