@@ -20,6 +20,8 @@ const GLOBAL_KEY = "budget_global";
 const monthKey = (month: string) =>
   `budget_spending_${month}`;
 
+const planKey = (month: string) => `budget_plan_${month}`;
+
 const DEFAULT_GLOBAL_STATE: GlobalState = {
   income: 0,
   allocations: DEFAULT_ALLOCATIONS,
@@ -292,5 +294,37 @@ export function clearMonth(
     );
   } catch {
     // Ignore storage failures.
+  }
+}
+
+function sanitizePlan(value: unknown): Record<string, number> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  const source = value as Record<string, unknown>;
+  const plan: Record<string, number> = {};
+  for (const key of Object.keys(DEFAULT_ALLOCATIONS)) {
+    const amount = source[key];
+    if (typeof amount === "number" && Number.isFinite(amount) && amount >= 0) {
+      plan[key] = amount;
+    }
+  }
+  return plan;
+}
+
+export function loadBudgetPlan(month: string): Record<string, number> {
+  if (!isBrowser() || !isValidMonth(month)) return {};
+  try {
+    const raw = localStorage.getItem(planKey(month));
+    return raw ? sanitizePlan(JSON.parse(raw)) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveBudgetPlan(month: string, plan: Record<string, number>): void {
+  if (!isBrowser() || !isValidMonth(month)) return;
+  try {
+    localStorage.setItem(planKey(month), JSON.stringify(sanitizePlan(plan)));
+  } catch {
+    // Ignore storage failures, consistent with existing spending storage.
   }
 }

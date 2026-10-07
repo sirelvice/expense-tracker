@@ -215,6 +215,32 @@ describe("budget calculations", () => {
     expect(calcTotals(categories)).toMatchObject({ totalSpent: 8_000, totalSaved: 4_000, totalCommitted: 12_000, totalRemaining: -2_000 });
   });
 
+
+  it("uses custom amounts while retaining suggestions for other categories", () => {
+    const categories = calcCategories(50_000, DEFAULT_ALLOCATIONS, {}, { rent: 12_000, savings: 0 });
+    expect(categories.find((category) => category.key === "rent")?.allocated).toBe(12_000);
+    expect(categories.find((category) => category.key === "savings")?.allocated).toBe(0);
+    expect(categories.find((category) => category.key === "food")?.allocated).toBe(10_000);
+  });
+
+  it("ignores invalid custom amounts", () => {
+    const categories = calcCategories(50_000, DEFAULT_ALLOCATIONS, {}, { rent: -1, food: Number.NaN, savings: Number.POSITIVE_INFINITY });
+    expect(categories.find((category) => category.key === "rent")?.allocated).toBe(15_000);
+    expect(categories.find((category) => category.key === "food")?.allocated).toBe(10_000);
+    expect(categories.find((category) => category.key === "savings")?.allocated).toBe(7_500);
+  });
+
+  it("bases remaining cash on income rather than custom planned totals", () => {
+    const plan = Object.fromEntries(CATEGORIES.map((category) => [category.key, 0]));
+    const categories = calcCategories(50_000, DEFAULT_ALLOCATIONS, { rent: 8_000, savings: 2_000 }, { ...plan, rent: 10_000 });
+    expect(calcTotals(categories, 50_000)).toMatchObject({ totalAllocated: 10_000, totalRemaining: 40_000 });
+  });
+
+  it("does not inflate remaining cash when a plan exceeds income", () => {
+    const categories = calcCategories(50_000, DEFAULT_ALLOCATIONS, { rent: 8_000 }, { rent: 100_000 });
+    expect(calcTotals(categories, 50_000).totalRemaining).toBe(42_000);
+  });
+
 });
 
 describe("month utilities", () => {

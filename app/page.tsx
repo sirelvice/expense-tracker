@@ -18,6 +18,8 @@ import {
   loadSpending,
   saveSpending,
   clearMonth,
+  loadBudgetPlan,
+  saveBudgetPlan,
   type Currency,
 } from "../lib/storage";
 
@@ -38,6 +40,7 @@ import type { LucideIcon } from "lucide-react";
 import { PieChart, Pie, Cell } from "recharts";
 
 import ParticlesBg from "../src/components/ParticlesBg";
+import BudgetPlanEditor from "../src/components/BudgetPlanEditor";
 
 const icons: Record<string, LucideIcon> = {
   rent: HomeIcon,
@@ -129,6 +132,7 @@ function BudgetDashboard() {
     );
 
   const [entryCategory, setEntryCategory] = useState("food");
+  const [plannedAmounts, setPlannedAmounts] = useState(() => loadBudgetPlan(currentMonth()));
   const [entryAmount, setEntryAmount] = useState("");
   const [entryMessage, setEntryMessage] = useState("");
 
@@ -146,10 +150,15 @@ function BudgetDashboard() {
     saveSpending(month, spending);
   }, [month, spending]);
 
+  useEffect(() => {
+    saveBudgetPlan(month, plannedAmounts);
+  }, [month, plannedAmounts]);
+
   const changeMonth = (
     nextMonthValue: string
   ) => {
     setMonth(nextMonthValue);
+    setPlannedAmounts(loadBudgetPlan(nextMonthValue));
     setEntryAmount("");
     setEntryMessage("");
     setSpending(
@@ -164,19 +173,19 @@ function BudgetDashboard() {
     calcCategories(
       income,
       DEFAULT_ALLOCATIONS,
-      spending
+      spending,
+      plannedAmounts
     );
 
   const {
-    totalAllocated,
     totalSpent,
     totalSaved,
     totalCommitted,
     totalRemaining,
-  } = calcTotals(categories);
+  } = calcTotals(categories, income);
 
-  const percentCommitted = totalAllocated > 0
-    ? (totalCommitted / totalAllocated) * 100
+  const percentCommitted = income > 0
+    ? (totalCommitted / income) * 100
     : 0;
 
   const chartData = categories
@@ -343,6 +352,14 @@ function BudgetDashboard() {
         </div>
 
         {/* SUMMARY */}
+        <BudgetPlanEditor
+          key={`${month}-${currency}`}
+          categories={categories}
+          income={income}
+          currency={currency}
+          month={monthLabel(month)}
+          onSave={setPlannedAmounts}
+        />
         <div aria-label="Budget summary" className="sticky top-2 z-20 grid grid-cols-3 gap-2 rounded-xl bg-gray-100/95 p-2 shadow-sm backdrop-blur-md">
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">

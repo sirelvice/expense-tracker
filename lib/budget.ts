@@ -88,7 +88,8 @@ function safeNumber(value: number): number {
 export function calcCategories(
   income: number,
   allocations: Record<string, number>,
-  spending: Record<string, number>
+  spending: Record<string, number>,
+  plannedAmounts: Record<string, number> = {}
 ): CategoryResult[] {
   const safeIncome = safeNumber(income);
 
@@ -102,8 +103,10 @@ export function calcCategories(
         ? allocation
         : category.defaultPct;
 
-    const allocated =
-      (safeIncome * percentage) / 100;
+    const planned = plannedAmounts[category.key];
+    const allocated = Number.isFinite(planned) && planned >= 0
+      ? planned
+      : (safeIncome * percentage) / 100;
 
     const spent = safeNumber(
       spending[category.key] ?? 0
@@ -131,7 +134,8 @@ export function calcCategories(
 }
 
 export function calcTotals(
-  categories: CategoryResult[]
+  categories: CategoryResult[],
+  income?: number
 ) {
   const totalAllocated =
     categories.reduce(
@@ -154,7 +158,7 @@ export function calcTotals(
   const totalCommitted = totalSpent + totalSaved;
 
   const totalRemaining =
-    totalAllocated - totalCommitted;
+    (income === undefined ? totalAllocated : safeNumber(income)) - totalCommitted;
 
   return {
     totalAllocated,
