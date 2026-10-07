@@ -21,6 +21,7 @@ const monthKey = (month: string) =>
   `budget_spending_${month}`;
 
 const planKey = (month: string) => `budget_plan_${month}`;
+const currencyKey = (month: string) => `budget_currency_${month}`;
 
 const DEFAULT_GLOBAL_STATE: GlobalState = {
   income: 0,
@@ -326,5 +327,24 @@ export function saveBudgetPlan(month: string, plan: Record<string, number>): voi
     localStorage.setItem(planKey(month), JSON.stringify(sanitizePlan(plan)));
   } catch {
     // Ignore storage failures, consistent with existing spending storage.
+  }
+}
+
+export function loadMonthCurrency(month: string): Currency | undefined {
+  if (!isBrowser() || !isValidMonth(month)) return undefined;
+  try {
+    const value = localStorage.getItem(currencyKey(month));
+    return isCurrency(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveMonthCurrency(month: string, currency: Currency): void {
+  if (!isBrowser() || !isValidMonth(month) || !isCurrency(currency)) return;
+  try {
+    localStorage.setItem(currencyKey(month), currency);
+  } catch {
+    // Ignore storage failures.
   }
 }

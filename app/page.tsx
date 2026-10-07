@@ -20,6 +20,8 @@ import {
   clearMonth,
   loadBudgetPlan,
   saveBudgetPlan,
+  loadMonthCurrency,
+  saveMonthCurrency,
   type Currency,
 } from "../lib/storage";
 
@@ -41,6 +43,7 @@ import { PieChart, Pie, Cell } from "recharts";
 
 import ParticlesBg from "../src/components/ParticlesBg";
 import BudgetPlanEditor from "../src/components/BudgetPlanEditor";
+import MonthlyTrendCard from "../src/components/MonthlyTrendCard";
 
 const icons: Record<string, LucideIcon> = {
   rent: HomeIcon,
@@ -123,7 +126,7 @@ function BudgetDashboard() {
 
   const [currency, setCurrency] =
     useState<Currency>(
-      () => loadGlobal().currency
+      () => loadMonthCurrency(currentMonth()) ?? loadGlobal().currency
     );
 
   const [spending, setSpending] =
@@ -132,6 +135,7 @@ function BudgetDashboard() {
     );
 
   const [entryCategory, setEntryCategory] = useState("food");
+  const [currencyConfirmed, setCurrencyConfirmed] = useState(() => loadMonthCurrency(currentMonth()) !== undefined);
   const [plannedAmounts, setPlannedAmounts] = useState(() => loadBudgetPlan(currentMonth()));
   const [entryAmount, setEntryAmount] = useState("");
   const [entryMessage, setEntryMessage] = useState("");
@@ -148,7 +152,8 @@ function BudgetDashboard() {
   // Save spending whenever the selected month or spending changes.
   useEffect(() => {
     saveSpending(month, spending);
-  }, [month, spending]);
+    if (currencyConfirmed) saveMonthCurrency(month, currency);
+  }, [month, spending, currency, currencyConfirmed]);
 
   useEffect(() => {
     saveBudgetPlan(month, plannedAmounts);
@@ -158,6 +163,9 @@ function BudgetDashboard() {
     nextMonthValue: string
   ) => {
     setMonth(nextMonthValue);
+    const savedCurrency = loadMonthCurrency(nextMonthValue);
+    setCurrency(savedCurrency ?? currency);
+    setCurrencyConfirmed(savedCurrency !== undefined);
     setPlannedAmounts(loadBudgetPlan(nextMonthValue));
     setEntryAmount("");
     setEntryMessage("");
@@ -295,6 +303,7 @@ function BudgetDashboard() {
             );
             setEntryAmount("");
             setEntryMessage("");
+            setCurrencyConfirmed(true);
           }}
           className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
           aria-label="Select currency"
@@ -310,6 +319,9 @@ function BudgetDashboard() {
             )
           )}
         </select>
+        {!currencyConfirmed && Object.values(spending).some((amount) => amount > 0) && (
+          <button type="button" onClick={() => setCurrencyConfirmed(true)} className="rounded-lg px-2 py-2 text-xs text-emerald-700 hover:bg-emerald-50">Confirm {currency} for this month</button>
+        )}
         </div>
 
         {/* INCOME */}
@@ -429,6 +441,7 @@ function BudgetDashboard() {
                   ...current,
                   [entryCategory]: Math.round(total * 100) / 100,
                 }));
+                setCurrencyConfirmed(true);
                 const categoryName = categories.find((category) => category.key === entryCategory)?.name;
                 setEntryMessage(`Added ${formatMoney(amount)} to ${categoryName}.`);
                 setEntryAmount("");
@@ -491,7 +504,7 @@ function BudgetDashboard() {
                   key={
                     category.key
                   }
-                  className="bg-white rounded-xl shadow p-4 space-y-2 transition-all duration-200"
+                  className={`bg-white rounded-xl shadow p-4 space-y-2 transition-all duration-200 ${category.key === "misc" ? "xl:col-span-2" : ""}`}
                   style={
                     category.isOver
                       ? {
@@ -587,6 +600,7 @@ function BudgetDashboard() {
                         })
                       );
                       setEntryMessage("");
+                      setCurrencyConfirmed(true);
                     }}
                     placeholder={category.key === "savings" ? "Enter amount saved" : "Enter amount spent"}
                     className={`w-full border rounded-xl p-3 bg-white focus:ring-2 outline-none shadow-sm transition-colors ${
@@ -631,16 +645,9 @@ function BudgetDashboard() {
             }
           )}
         </div>
-          <button
-            onClick={resetMonth}
-            className="text-sm text-gray-500 hover:text-red-600 rounded-lg px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            Reset{" "}
-            {monthLabel(month)}{" "}
-            totals
-          </button>
+
           </section>
-          <aside aria-label="Spending overview" className="min-w-0 space-y-4 lg:sticky lg:top-28">
+          <aside aria-label="Spending overview" className="min-w-0 flex flex-col gap-4">
         {/* BUDGET USAGE */}
         <div className="bg-white rounded-xl shadow-md p-4 space-y-2">
           <div className="flex justify-between text-sm text-gray-600">
@@ -682,7 +689,7 @@ function BudgetDashboard() {
         </div>
 
         {/* SPENDING CHART */}
-        <div className="bg-white rounded-xl shadow-md p-4 space-y-3">
+        <div className="bg-white rounded-xl shadow-md p-4 space-y-3" data-testid="spending-pie-card">
           <h3 className="text-sm font-semibold text-gray-700 tracking-wide text-center">
             Spending Breakdown
           </h3>
@@ -765,8 +772,17 @@ function BudgetDashboard() {
           </p>
         </div>
 
+          <MonthlyTrendCard key={`${month}-${currency}`} month={month} currency={currency} spending={spending} confirmed={currencyConfirmed} />
           </aside>
         </div>
+          <button
+            onClick={resetMonth}
+            className="text-sm text-gray-500 hover:text-red-600 rounded-lg px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Reset{" "}
+            {monthLabel(month)}{" "}
+            totals
+          </button>
       </div>
     </main>
   );

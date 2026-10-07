@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadBudgetPlan, saveBudgetPlan, saveSpending, loadSpending } from "../lib/storage";
+import { loadBudgetPlan, saveBudgetPlan, saveSpending, loadSpending, loadMonthCurrency, saveMonthCurrency } from "../lib/storage";
 
 describe("monthly budget plan storage", () => {
   beforeEach(() => {
@@ -49,5 +49,20 @@ describe("monthly budget plan storage", () => {
     });
     expect(loadBudgetPlan("2026-10")).toEqual({});
     expect(() => saveBudgetPlan("2026-10", { rent: 100 })).not.toThrow();
+  });
+
+  it("stores a currency per month without relabelling other months", () => {
+    saveMonthCurrency("2026-10", "KES");
+    saveMonthCurrency("2026-09", "USD");
+    expect(loadMonthCurrency("2026-10")).toBe("KES");
+    expect(loadMonthCurrency("2026-09")).toBe("USD");
+    expect(loadMonthCurrency("2026-08")).toBeUndefined();
+  });
+
+  it("does not guess the currency of legacy records", () => {
+    saveSpending("2026-10", { food: 1000 });
+    expect(loadMonthCurrency("2026-10")).toBeUndefined();
+    localStorage.setItem("budget_currency_2026-10", "invalid");
+    expect(loadMonthCurrency("2026-10")).toBeUndefined();
   });
 });
