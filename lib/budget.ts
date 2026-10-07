@@ -21,6 +21,7 @@ export interface CategoryResult extends Category {
   remaining: number;
   percentUsed: number;
   isOver: boolean;
+  isGoalReached: boolean;
 }
 
 export const CATEGORIES: Category[] = [
@@ -123,7 +124,8 @@ export function calcCategories(
       spent,
       remaining,
       percentUsed,
-      isOver: remaining < 0,
+      isOver: category.key !== "savings" && remaining < 0,
+      isGoalReached: category.key === "savings" && allocated > 0 && spent >= allocated,
     };
   });
 }
@@ -141,16 +143,24 @@ export function calcTotals(
   const totalSpent =
     categories.reduce(
       (sum, category) =>
-        sum + category.spent,
+        sum + (category.key === "savings" ? 0 : category.spent),
       0
     );
 
+  const totalSaved = categories.reduce(
+    (sum, category) => sum + (category.key === "savings" ? category.spent : 0),
+    0
+  );
+  const totalCommitted = totalSpent + totalSaved;
+
   const totalRemaining =
-    totalAllocated - totalSpent;
+    totalAllocated - totalCommitted;
 
   return {
     totalAllocated,
     totalSpent,
+    totalSaved,
+    totalCommitted,
     totalRemaining,
   };
 }

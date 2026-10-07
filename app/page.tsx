@@ -128,6 +128,10 @@ function BudgetDashboard() {
       () => loadSpending(currentMonth())
     );
 
+  const [entryCategory, setEntryCategory] = useState("food");
+  const [entryAmount, setEntryAmount] = useState("");
+  const [entryMessage, setEntryMessage] = useState("");
+
   // Save global settings whenever income or currency changes.
   useEffect(() => {
     saveGlobal({
@@ -146,6 +150,8 @@ function BudgetDashboard() {
     nextMonthValue: string
   ) => {
     setMonth(nextMonthValue);
+    setEntryAmount("");
+    setEntryMessage("");
     setSpending(
       loadSpending(nextMonthValue)
     );
@@ -164,23 +170,19 @@ function BudgetDashboard() {
   const {
     totalAllocated,
     totalSpent,
+    totalSaved,
+    totalCommitted,
     totalRemaining,
   } = calcTotals(categories);
 
-  const percentSpent =
-    totalAllocated > 0
-      ? Math.min(
-          (totalSpent /
-            totalAllocated) *
-            100,
-          100
-        )
-      : 0;
+  const percentCommitted = totalAllocated > 0
+    ? (totalCommitted / totalAllocated) * 100
+    : 0;
 
   const chartData = categories
     .filter(
       (category) =>
-        category.spent > 0
+        category.key !== "savings" && category.spent > 0
     )
     .map((category) => ({
       name: category.name,
@@ -205,6 +207,8 @@ function BudgetDashboard() {
   const resetMonth = () => {
     clearMonth(month);
     setSpending({});
+    setEntryAmount("");
+    setEntryMessage("");
   };
 
   return (
@@ -275,12 +279,14 @@ function BudgetDashboard() {
         <select
           id="currency"
           value={currency}
-          onChange={(event) =>
+          onChange={(event) => {
             setCurrency(
               event.target
                 .value as Currency
-            )
-          }
+            );
+            setEntryAmount("");
+            setEntryMessage("");
+          }}
           className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
           aria-label="Select currency"
         >
@@ -340,24 +346,24 @@ function BudgetDashboard() {
         <div aria-label="Budget summary" className="sticky top-2 z-20 grid grid-cols-3 gap-2 rounded-xl bg-gray-100/95 p-2 shadow-sm backdrop-blur-md">
           <div className="bg-white rounded-xl shadow p-3 text-center">
             <p className="text-xs text-gray-500">
-              Planned
-            </p>
-
-            <p className="font-semibold text-sm break-words tabular-nums">
-              {formatMoney(
-                totalAllocated
-              )}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl shadow p-3 text-center">
-            <p className="text-xs text-gray-500">
               Spent
             </p>
 
             <p className="font-semibold text-sm break-words tabular-nums">
               {formatMoney(
                 totalSpent
+              )}
+            </p>
+          </div>
+
+          <div className="bg-white rounded-xl shadow p-3 text-center">
+            <p className="text-xs text-gray-500">
+              Saved
+            </p>
+
+            <p className="font-semibold text-sm break-words tabular-nums">
+              {formatMoney(
+                totalSaved
               )}
             </p>
           </div>
@@ -384,9 +390,76 @@ function BudgetDashboard() {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section aria-labelledby="spending-heading" className="min-w-0 space-y-3">
             <div>
-              <h2 id="spending-heading" className="text-base font-semibold text-gray-800">Your spending</h2>
-              <p className="mt-1 text-sm text-gray-500">Enter the total spent in each category this month.</p>
+              <h2 id="spending-heading" className="text-base font-semibold text-gray-800">Spending and savings</h2>
+              <p className="mt-1 text-sm text-gray-500">Add an amount, or edit the monthly totals below.</p>
             </div>
+            <form
+              aria-label="Add spending"
+              className="rounded-xl bg-white p-4 shadow space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const amount = Number(entryAmount);
+                const total = (spending[entryCategory] ?? 0) + amount;
+                if (!Number.isFinite(amount) || amount <= 0) {
+                  setEntryMessage("Enter an amount greater than zero.");
+                  return;
+                }
+                if (!Number.isFinite(total) || total * 100 > Number.MAX_SAFE_INTEGER) {
+                  setEntryMessage("This amount is too large. Enter a smaller amount.");
+                  return;
+                }
+                setSpending((current) => ({
+                  ...current,
+                  [entryCategory]: Math.round(total * 100) / 100,
+                }));
+                const categoryName = categories.find((category) => category.key === entryCategory)?.name;
+                setEntryMessage(`Added ${formatMoney(amount)} to ${categoryName}.`);
+                setEntryAmount("");
+              }}
+            >
+              <h3 className="text-sm font-semibold text-gray-800">{entryCategory === "savings" ? "Add savings" : "Add spending"}</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label htmlFor="entry-category" className="block text-sm text-gray-600">Category</label>
+                  <select
+                    id="entry-category"
+                    value={entryCategory}
+                    onChange={(event) => {
+                      setEntryCategory(event.target.value);
+                      setEntryMessage("");
+                    }}
+                    className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none"
+                  >
+                    {categories.map((category) => (
+                      <option key={category.key} value={category.key}>{category.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="entry-amount" className="block text-sm text-gray-600">Amount ({currency})</label>
+                  <input
+                    id="entry-amount"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    required
+                    value={entryAmount}
+                    onChange={(event) => {
+                      setEntryAmount(event.target.value);
+                      setEntryMessage("");
+                    }}
+                    placeholder="0.00"
+                    className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="submit" disabled={!entryAmount} className="rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Add amount</button>
+                <p className="text-xs text-gray-500">Adds to the category total below.</p>
+              </div>
+              <p role="status" aria-live="polite" className="text-sm text-gray-600 empty:hidden">{entryMessage}</p>
+            </form>
         {/* CATEGORIES */}
         <div className="grid gap-3 xl:grid-cols-2">
           {categories.map(
@@ -439,11 +512,15 @@ function BudgetDashboard() {
                     <div className="flex flex-wrap items-center gap-2">
                       {category.isOver && (
                         <span className="text-[11px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full">
-                          over budget
+                          Above plan
                         </span>
                       )}
 
+                      {category.isGoalReached && (
+                        <span className="text-[11px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">Target reached</span>
+                      )}
                       <span className="text-sm text-gray-500">
+                        {category.key === "savings" ? "Target: " : "Plan: "}
                         {formatMoney(
                           category.allocated
                         )}
@@ -455,7 +532,7 @@ function BudgetDashboard() {
                     htmlFor={`spending-${category.key}`}
                     className="sr-only"
                   >
-                    Amount spent on{" "}
+                    {category.key === "savings" ? "Amount saved in " : "Amount spent on "}
                     {
                       category.name
                     }
@@ -464,6 +541,8 @@ function BudgetDashboard() {
                   <input
                     id={`spending-${category.key}`}
                     type="number"
+                    inputMode="decimal"
+                    step="0.01"
                     min="0"
                     value={
                       category.spent ===
@@ -490,8 +569,9 @@ function BudgetDashboard() {
                               : 0,
                         })
                       );
+                      setEntryMessage("");
                     }}
-                    placeholder="Enter amount spent"
+                    placeholder={category.key === "savings" ? "Enter amount saved" : "Enter amount spent"}
                     className={`w-full border rounded-xl p-3 bg-white focus:ring-2 outline-none shadow-sm transition-colors ${
                       category.isOver
                         ? "border-red-200 focus:ring-red-300"
@@ -516,18 +596,18 @@ function BudgetDashboard() {
                   </div>
 
                   <p className="text-xs text-gray-500">
-                    Balance:{" "}
-                    <span
-                      className={`font-medium ${
-                        category.isOver
-                          ? "text-red-500"
-                          : "text-emerald-600"
-                      }`}
-                    >
-                      {formatMoney(
-                        category.remaining
-                      )}
-                    </span>
+                    {category.key === "savings" && category.allocated === 0 ? (
+                      "Add income to set a savings target."
+                    ) : (
+                      <>
+                        {category.key === "savings"
+                          ? category.remaining < 0 ? "Above target: " : category.isGoalReached ? "Target reached: " : "To reach target: "
+                          : category.isOver ? "Above plan by: " : "Remaining: "}
+                        <span className={`font-medium ${category.isOver ? "text-red-500" : "text-emerald-600"}`}>
+                          {formatMoney(category.isGoalReached && category.remaining === 0 ? category.spent : Math.abs(category.remaining))}
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
               );
@@ -540,7 +620,7 @@ function BudgetDashboard() {
           >
             Reset{" "}
             {monthLabel(month)}{" "}
-            spending
+            totals
           </button>
           </section>
           <aside aria-label="Spending overview" className="min-w-0 space-y-4 lg:sticky lg:top-28">
@@ -548,19 +628,17 @@ function BudgetDashboard() {
         <div className="bg-white rounded-xl shadow-md p-4 space-y-2">
           <div className="flex justify-between text-sm text-gray-600">
             <span>
-              Budget Usage
+              Income used
             </span>
 
             <span
               className={
-                percentSpent > 90
+                totalRemaining < 0
                   ? "text-red-500 font-semibold"
-                  : percentSpent > 60
-                    ? "text-yellow-600 font-semibold"
-                    : "text-emerald-600"
+                  : "text-emerald-600"
               }
             >
-              {percentSpent.toFixed(
+              {percentCommitted.toFixed(
                 0
               )}
               %
@@ -570,25 +648,20 @@ function BudgetDashboard() {
           <div className="w-full bg-gray-200 h-3 rounded-full">
             <div
               className={`h-3 rounded-full transition-all duration-500 ${
-                percentSpent > 90
+                totalRemaining < 0
                   ? "bg-red-500"
-                  : percentSpent > 60
-                    ? "bg-yellow-500"
-                    : "bg-emerald-500"
+                  : "bg-emerald-500"
               }`}
               style={{
-                width: `${percentSpent}%`,
+                width: `${Math.min(percentCommitted, 100)}%`,
               }}
             />
           </div>
 
-          <p className="text-xs text-gray-500 text-center">
-            You&apos;ve used{" "}
-            {percentSpent.toFixed(
-              0
-            )}
-            % of your budget
-          </p>
+          <p className="text-xs text-gray-500 text-center">Spending and savings combined</p>
+          {totalRemaining < 0 && (
+            <p className="text-xs text-red-600">Your spending and savings exceed your income by {formatMoney(Math.abs(totalRemaining))}.</p>
+          )}
         </div>
 
         {/* SPENDING CHART */}
@@ -671,7 +744,7 @@ function BudgetDashboard() {
           )}
 
           <p className="text-xs text-gray-400 text-center">
-            Based on your spending
+            Expenses only. Savings are shown separately.
           </p>
         </div>
 
