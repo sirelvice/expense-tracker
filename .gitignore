@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated production offline files
+/public/spendwise-sw.js
+/public/spendwise-offline.html

@@ -44,6 +44,7 @@ import ParticlesBg from "../src/components/ParticlesBg";
 import BudgetPlanEditor from "../src/components/BudgetPlanEditor";
 import MonthlyTrendCard from "../src/components/MonthlyTrendCard";
 import BudgetBackupControls from "../src/components/BudgetBackupControls";
+import OfflineSupport from "../src/components/OfflineSupport";
 
 const icons: Record<string, LucideIcon> = {
   rent: HomeIcon,
@@ -789,6 +790,7 @@ function BudgetDashboard({ restored, onRestored }: { restored: boolean; onRestor
             totals
           </button>
           <BudgetBackupControls onRestored={onRestored} />
+          <OfflineSupport />
       </div>
     </main>
   );

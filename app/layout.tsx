@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Expense Tracker",
-  description: "Track your expenses easily",
+  title: "Spendwise",
+  description: "Plan your budget. Track your spending.",
   icons: {
     icon: "/favicon.png",
   },
