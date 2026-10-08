@@ -15,7 +15,7 @@ export default function BudgetBackupControls({ onRestored }: { onRestored: () =>
   const fileInput = useRef<HTMLInputElement>(null);
   const toggleButton = useRef<HTMLButtonElement>(null);
   const selection = useRef(0);
-  const buttonClass = "rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-600 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600";
+  const buttonClass = "rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600";
 
   async function download() {
     setExporting(true);
@@ -57,13 +57,13 @@ export default function BudgetBackupControls({ onRestored }: { onRestored: () =>
     <div className="space-y-3">
       <button ref={toggleButton} type="button" aria-expanded={open} aria-controls="budget-backup-panel" className={buttonClass} onClick={toggle}>Backup</button>
       {open && (
-        <section id="budget-backup-panel" aria-labelledby="backup-heading" className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5 space-y-4">
+        <section id="budget-backup-panel" aria-labelledby="backup-heading" className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 sm:p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
-              <h2 id="backup-heading" className="text-sm font-semibold text-gray-800">Backup and restore</h2>
-              <p className="text-sm text-gray-500">Keep a copy of your budgets on your device.</p>
+              <h2 id="backup-heading" className="text-sm font-semibold text-gray-800 dark:text-gray-100">Backup and restore</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Keep a copy of your budgets on your device.</p>
             </div>
-            <button type="button" aria-label="Close backup panel" onClick={toggle} className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-emerald-600"><X size={16} aria-hidden="true" /></button>
+            <button type="button" aria-label="Close backup panel" onClick={toggle} className="shrink-0 rounded-lg p-2 text-gray-400 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-600 dark:hover:text-gray-300 focus-visible:outline-2 focus-visible:outline-emerald-600"><X size={16} aria-hidden="true" /></button>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button type="button" className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600" disabled={exporting} onClick={download}>
@@ -109,14 +109,14 @@ export default function BudgetBackupControls({ onRestored }: { onRestored: () =>
               }
             }} />
           </div>
-          {reading && <p role="status" className="text-sm text-gray-500">Checking your file...</p>}
+          {reading && <p role="status" className="text-sm text-gray-500 dark:text-gray-400">Checking your file...</p>}
           {pending && (
-            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-3">
+            <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-4 space-y-3">
               <div className="space-y-1">
-                <p className="break-all text-sm font-medium text-gray-800">{filename}</p>
-                <p className="text-xs text-gray-500">{new Date(pending.exportedAt).toLocaleDateString()} · {backupMonthCount(pending)} {backupMonthCount(pending) === 1 ? "month" : "months"}</p>
+                <p className="break-all text-sm font-medium text-gray-800 dark:text-gray-100">{filename}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{new Date(pending.exportedAt).toLocaleDateString()} · {backupMonthCount(pending)} {backupMonthCount(pending) === 1 ? "month" : "months"}</p>
               </div>
-              <p className="text-sm text-gray-600">Restoring replaces all budgets in this browser, including months missing from this file. Export your current budgets first to keep a copy.</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">Restoring replaces all budgets in this browser, including months missing from this file. Export your current budgets first to keep a copy.</p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <button type="button" className="rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600" onClick={() => {
                   try {
@@ -132,7 +132,7 @@ export default function BudgetBackupControls({ onRestored }: { onRestored: () =>
               </div>
             </div>
           )}
-          {message && <p role={hasError ? "alert" : "status"} className={`text-sm ${hasError ? "text-red-600" : "text-gray-600"}`}>{message}</p>}
+          {message && <p role={hasError ? "alert" : "status"} className={`text-sm ${hasError ? "text-red-600 dark:text-red-400" : "text-gray-600 dark:text-gray-300"}`}>{message}</p>}
         </section>
       )}
     </div>

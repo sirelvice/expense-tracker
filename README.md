@@ -87,3 +87,7 @@ Next.js, React, TypeScript, Tailwind CSS, Recharts, Lucide React, tsParticles, E
 ## Dependency review
 
 See [docs/dependency-review.md](docs/dependency-review.md) for the remaining audit findings, affected paths and follow-up commands.
+
+### Appearance
+
+Spendwise follows your device’s light or dark theme initially. Use the sun or moon button beside the heading to switch. Your choice is saved in this browser, including for offline use. Theme preferences stay on this device and are not part of budget backups.

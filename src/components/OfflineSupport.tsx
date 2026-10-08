@@ -98,7 +98,7 @@ export default function OfflineSupport() {
     : status === "unavailable" ? "Offline setup unavailable. Reconnect and reload to try again."
     : "Preparing offline use...";
   return (
-    <div className="text-xs text-gray-500 space-y-1" aria-live="polite" role="status">
+    <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1" aria-live="polite" role="status">
       <p>{label}</p>
       {updateReady && <p>An update is ready. Close all Spendwise tabs and reopen to use it.</p>}
     </div>
