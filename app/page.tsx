@@ -9,7 +9,6 @@ import {
   currentMonth,
   prevMonth,
   nextMonth,
-  DEFAULT_ALLOCATIONS,
 } from "../lib/budget";
 
 import {
@@ -44,6 +43,7 @@ import { PieChart, Pie, Cell } from "recharts";
 import ParticlesBg from "../src/components/ParticlesBg";
 import BudgetPlanEditor from "../src/components/BudgetPlanEditor";
 import MonthlyTrendCard from "../src/components/MonthlyTrendCard";
+import BudgetBackupControls from "../src/components/BudgetBackupControls";
 
 const icons: Record<string, LucideIcon> = {
   rent: HomeIcon,
@@ -97,6 +97,7 @@ const browserSnapshot = () => true;
 const serverSnapshot = () => false;
 
 export default function Home() {
+  const [restoreVersion, setRestoreVersion] = useState(0);
   const hydrated = useSyncExternalStore(
     subscribeToHydration,
     browserSnapshot,
@@ -114,15 +115,17 @@ export default function Home() {
     );
   }
 
-  return <BudgetDashboard />;
+  return <BudgetDashboard key={restoreVersion} restored={restoreVersion > 0} onRestored={() => setRestoreVersion((value) => value + 1)} />;
 }
 
-function BudgetDashboard() {
+function BudgetDashboard({ restored, onRestored }: { restored: boolean; onRestored: () => void }) {
   const [month, setMonth] =
     useState(currentMonth);
 
   const [income, setIncome] =
     useState(() => loadGlobal().income);
+
+  const [allocations] = useState(() => loadGlobal().allocations);
 
   const [currency, setCurrency] =
     useState<Currency>(
@@ -144,10 +147,10 @@ function BudgetDashboard() {
   useEffect(() => {
     saveGlobal({
       income,
-      allocations: DEFAULT_ALLOCATIONS,
+      allocations,
       currency,
     });
-  }, [income, currency]);
+  }, [income, currency, allocations]);
 
   // Save spending whenever the selected month or spending changes.
   useEffect(() => {
@@ -180,7 +183,7 @@ function BudgetDashboard() {
   const categories =
     calcCategories(
       income,
-      DEFAULT_ALLOCATIONS,
+      allocations,
       spending,
       plannedAmounts
     );
@@ -244,6 +247,8 @@ function BudgetDashboard() {
             Plan your budget. Track your spending.
           </p>
         </div>
+
+        {restored && <p role="status" className="text-sm text-emerald-700 text-center">Backup restored.</p>}
 
         {/* MONTH SWITCHER */}
         <div className="bg-white rounded-xl shadow p-3 flex items-center justify-between">
@@ -783,6 +788,7 @@ function BudgetDashboard() {
             {monthLabel(month)}{" "}
             totals
           </button>
+          <BudgetBackupControls onRestored={onRestored} />
       </div>
     </main>
   );
