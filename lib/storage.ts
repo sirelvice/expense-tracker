@@ -20,6 +20,9 @@ const GLOBAL_KEY = "budget_global";
 const monthKey = (month: string) =>
   `budget_spending_${month}`;
 
+const planKey = (month: string) => `budget_plan_${month}`;
+const currencyKey = (month: string) => `budget_currency_${month}`;
+
 const DEFAULT_GLOBAL_STATE: GlobalState = {
   income: 0,
   allocations: DEFAULT_ALLOCATIONS,
@@ -290,6 +293,57 @@ export function clearMonth(
     localStorage.removeItem(
       monthKey(month)
     );
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+function sanitizePlan(value: unknown): Record<string, number> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  const source = value as Record<string, unknown>;
+  const plan: Record<string, number> = {};
+  for (const key of Object.keys(DEFAULT_ALLOCATIONS)) {
+    const amount = source[key];
+    if (typeof amount === "number" && Number.isFinite(amount) && amount >= 0) {
+      plan[key] = amount;
+    }
+  }
+  return plan;
+}
+
+export function loadBudgetPlan(month: string): Record<string, number> {
+  if (!isBrowser() || !isValidMonth(month)) return {};
+  try {
+    const raw = localStorage.getItem(planKey(month));
+    return raw ? sanitizePlan(JSON.parse(raw)) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveBudgetPlan(month: string, plan: Record<string, number>): void {
+  if (!isBrowser() || !isValidMonth(month)) return;
+  try {
+    localStorage.setItem(planKey(month), JSON.stringify(sanitizePlan(plan)));
+  } catch {
+    // Ignore storage failures, consistent with existing spending storage.
+  }
+}
+
+export function loadMonthCurrency(month: string): Currency | undefined {
+  if (!isBrowser() || !isValidMonth(month)) return undefined;
+  try {
+    const value = localStorage.getItem(currencyKey(month));
+    return isCurrency(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveMonthCurrency(month: string, currency: Currency): void {
+  if (!isBrowser() || !isValidMonth(month) || !isCurrency(currency)) return;
+  try {
+    localStorage.setItem(currencyKey(month), currency);
   } catch {
     // Ignore storage failures.
   }

@@ -1,9 +1,27 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 body {
   background: #f3f4f6;
   color: #111827;
   font-family: system-ui, sans-serif;
+}
+
+.trend-card { perspective: 1000px; }
+.trend-card-inner {
+  display: grid;
+  min-height: 280px;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 280ms ease;
+}
+.trend-card-inner.is-flipped { transform: rotateY(180deg); }
+.trend-card-face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.trend-card-back { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .trend-card-inner { transition: none; }
 }

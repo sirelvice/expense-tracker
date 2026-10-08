@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import {
   calcCategories,
@@ -9,7 +9,6 @@ import {
   currentMonth,
   prevMonth,
   nextMonth,
-  DEFAULT_ALLOCATIONS,
 } from "../lib/budget";
 
 import {
@@ -18,6 +17,10 @@ import {
   loadSpending,
   saveSpending,
   clearMonth,
+  loadBudgetPlan,
+  saveBudgetPlan,
+  loadMonthCurrency,
+  saveMonthCurrency,
   type Currency,
 } from "../lib/storage";
 
@@ -38,6 +41,10 @@ import type { LucideIcon } from "lucide-react";
 import { PieChart, Pie, Cell } from "recharts";
 
 import ParticlesBg from "../src/components/ParticlesBg";
+import BudgetPlanEditor from "../src/components/BudgetPlanEditor";
+import MonthlyTrendCard from "../src/components/MonthlyTrendCard";
+import BudgetBackupControls from "../src/components/BudgetBackupControls";
+import OfflineSupport from "../src/components/OfflineSupport";
 
 const icons: Record<string, LucideIcon> = {
   rent: HomeIcon,
@@ -86,16 +93,44 @@ const currencyOptions: {
   },
 ];
 
+const subscribeToHydration = () => () => {};
+const browserSnapshot = () => true;
+const serverSnapshot = () => false;
+
 export default function Home() {
+  const [restoreVersion, setRestoreVersion] = useState(0);
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    browserSnapshot,
+    serverSnapshot
+  );
+
+  if (!hydrated) {
+    return (
+      <main className="relative isolate min-h-screen bg-gradient-to-br from-gray-50 to-gray-200 flex justify-center items-start px-3 py-6 sm:px-6">
+        <div className="w-full max-w-5xl bg-white/70 p-4 sm:p-5 rounded-2xl shadow-lg text-center">
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Spendwise</h1>
+          <p role="status" className="text-sm text-gray-600 mt-1">Loading your budget...</p>
+        </div>
+      </main>
+    );
+  }
+
+  return <BudgetDashboard key={restoreVersion} restored={restoreVersion > 0} onRestored={() => setRestoreVersion((value) => value + 1)} />;
+}
+
+function BudgetDashboard({ restored, onRestored }: { restored: boolean; onRestored: () => void }) {
   const [month, setMonth] =
     useState(currentMonth);
 
   const [income, setIncome] =
     useState(() => loadGlobal().income);
 
+  const [allocations] = useState(() => loadGlobal().allocations);
+
   const [currency, setCurrency] =
     useState<Currency>(
-      () => loadGlobal().currency
+      () => loadMonthCurrency(currentMonth()) ?? loadGlobal().currency
     );
 
   const [spending, setSpending] =
@@ -103,24 +138,41 @@ export default function Home() {
       () => loadSpending(currentMonth())
     );
 
+  const [entryCategory, setEntryCategory] = useState("food");
+  const [currencyConfirmed, setCurrencyConfirmed] = useState(() => loadMonthCurrency(currentMonth()) !== undefined);
+  const [plannedAmounts, setPlannedAmounts] = useState(() => loadBudgetPlan(currentMonth()));
+  const [entryAmount, setEntryAmount] = useState("");
+  const [entryMessage, setEntryMessage] = useState("");
+
   // Save global settings whenever income or currency changes.
   useEffect(() => {
     saveGlobal({
       income,
-      allocations: DEFAULT_ALLOCATIONS,
+      allocations,
       currency,
     });
-  }, [income, currency]);
+  }, [income, currency, allocations]);
 
   // Save spending whenever the selected month or spending changes.
   useEffect(() => {
     saveSpending(month, spending);
-  }, [month, spending]);
+    if (currencyConfirmed) saveMonthCurrency(month, currency);
+  }, [month, spending, currency, currencyConfirmed]);
+
+  useEffect(() => {
+    saveBudgetPlan(month, plannedAmounts);
+  }, [month, plannedAmounts]);
 
   const changeMonth = (
     nextMonthValue: string
   ) => {
     setMonth(nextMonthValue);
+    const savedCurrency = loadMonthCurrency(nextMonthValue);
+    setCurrency(savedCurrency ?? currency);
+    setCurrencyConfirmed(savedCurrency !== undefined);
+    setPlannedAmounts(loadBudgetPlan(nextMonthValue));
+    setEntryAmount("");
+    setEntryMessage("");
     setSpending(
       loadSpending(nextMonthValue)
     );
@@ -132,30 +184,26 @@ export default function Home() {
   const categories =
     calcCategories(
       income,
-      DEFAULT_ALLOCATIONS,
-      spending
+      allocations,
+      spending,
+      plannedAmounts
     );
 
   const {
-    totalAllocated,
     totalSpent,
+    totalSaved,
+    totalCommitted,
     totalRemaining,
-  } = calcTotals(categories);
+  } = calcTotals(categories, income);
 
-  const percentSpent =
-    totalAllocated > 0
-      ? Math.min(
-          (totalSpent /
-            totalAllocated) *
-            100,
-          100
-        )
-      : 0;
+  const percentCommitted = income > 0
+    ? (totalCommitted / income) * 100
+    : 0;
 
   const chartData = categories
     .filter(
       (category) =>
-        category.spent > 0
+        category.key !== "savings" && category.spent > 0
     )
     .map((category) => ({
       name: category.name,
@@ -180,13 +228,15 @@ export default function Home() {
   const resetMonth = () => {
     clearMonth(month);
     setSpending({});
+    setEntryAmount("");
+    setEntryMessage("");
   };
 
   return (
-    <main className="relative min-h-screen bg-gradient-to-br from-gray-50 to-gray-200 flex justify-center items-start px-3 py-6 sm:px-6">
+    <main className="relative isolate min-h-screen bg-gradient-to-br from-gray-50 to-gray-200 flex justify-center items-start px-3 py-6 sm:px-6">
       <ParticlesBg />
 
-      <div className="w-full max-w-md space-y-6 bg-white/70 backdrop-blur-md p-4 sm:p-5 rounded-2xl shadow-lg">
+      <div className="w-full max-w-5xl space-y-5 bg-white/70 backdrop-blur-md p-4 sm:p-5 rounded-2xl shadow-lg">
 
         {/* HEADER */}
         <div className="text-center">
@@ -195,9 +245,11 @@ export default function Home() {
           </h1>
 
           <p className="text-sm text-gray-600 mt-1">
-            Plan → Spend → Stay in control
+            Plan your budget. Track your spending.
           </p>
         </div>
+
+        {restored && <p role="status" className="text-sm text-emerald-700 text-center">Backup restored.</p>}
 
         {/* MONTH SWITCHER */}
         <div className="bg-white rounded-xl shadow p-3 flex items-center justify-between">
@@ -207,7 +259,7 @@ export default function Home() {
                 prevMonth(month)
               )
             }
-            className="p-1.5 rounded-lg hover:bg-gray-100 transition text-gray-500"
+            className="p-3 rounded-lg hover:bg-gray-100 transition text-gray-500"
             aria-label="Previous month"
           >
             <ChevronLeft size={18} />
@@ -232,7 +284,7 @@ export default function Home() {
               )
             }
             disabled={isCurrentMonth}
-            className={`p-1.5 rounded-lg transition ${
+            className={`p-3 rounded-lg transition ${
               isCurrentMonth
                 ? "text-gray-200 cursor-not-allowed"
                 : "hover:bg-gray-100 text-gray-500"
@@ -243,15 +295,22 @@ export default function Home() {
           </button>
         </div>
 
+        <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
         {/* CURRENCY */}
+        <div className="space-y-2">
+          <label htmlFor="currency" className="text-sm text-gray-600">Currency</label>
         <select
+          id="currency"
           value={currency}
-          onChange={(event) =>
+          onChange={(event) => {
             setCurrency(
               event.target
                 .value as Currency
-            )
-          }
+            );
+            setEntryAmount("");
+            setEntryMessage("");
+            setCurrencyConfirmed(true);
+          }}
           className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
           aria-label="Select currency"
         >
@@ -266,14 +325,18 @@ export default function Home() {
             )
           )}
         </select>
+        {!currencyConfirmed && Object.values(spending).some((amount) => amount > 0) && (
+          <button type="button" onClick={() => setCurrencyConfirmed(true)} className="rounded-lg px-2 py-2 text-xs text-emerald-700 hover:bg-emerald-50">Confirm {currency} for this month</button>
+        )}
+        </div>
 
         {/* INCOME */}
-        <div className="bg-white rounded-xl shadow p-4 space-y-3">
+        <div className="space-y-2">
           <label
             htmlFor="monthly-income"
-            className="text-sm text-gray-600"
+            className="block text-sm text-gray-600"
           >
-            Monthly Income
+            Monthly income
           </label>
 
           <input
@@ -301,49 +364,52 @@ export default function Home() {
             className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none shadow-sm"
           />
 
-          <button
-            onClick={resetMonth}
-            className="w-full text-sm bg-gray-200 hover:bg-gray-300 transition rounded-lg p-2"
-          >
-            Reset{" "}
-            {monthLabel(month)}{" "}
-            spending
-          </button>
+
+        </div>
+
         </div>
 
         {/* SUMMARY */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="bg-white rounded-xl shadow p-3 text-center">
-            <p className="text-xs text-gray-500">
-              Planned
-            </p>
-
-            <p className="font-semibold text-sm">
-              {formatMoney(
-                totalAllocated
-              )}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl shadow p-3 text-center">
+        <BudgetPlanEditor
+          key={`${month}-${currency}`}
+          categories={categories}
+          income={income}
+          currency={currency}
+          month={monthLabel(month)}
+          onSave={setPlannedAmounts}
+        />
+        <div aria-label="Budget summary" className="sticky top-2 z-20 grid grid-cols-3 gap-2 rounded-xl bg-gray-100/95 p-2 shadow-sm backdrop-blur-md">
+          <div className="min-w-0 bg-white rounded-xl shadow px-1 py-3 sm:p-3 text-center">
             <p className="text-xs text-gray-500">
               Spent
             </p>
 
-            <p className="font-semibold text-sm">
+            <p className="font-semibold text-xs sm:text-sm break-words tabular-nums">
               {formatMoney(
                 totalSpent
               )}
             </p>
           </div>
 
-          <div className="bg-white rounded-xl shadow p-3 text-center">
+          <div className="min-w-0 bg-white rounded-xl shadow px-1 py-3 sm:p-3 text-center">
             <p className="text-xs text-gray-500">
-              Balance
+              Saved
+            </p>
+
+            <p className="font-semibold text-xs sm:text-sm break-words tabular-nums">
+              {formatMoney(
+                totalSaved
+              )}
+            </p>
+          </div>
+
+          <div className="min-w-0 bg-white rounded-xl shadow px-1 py-3 sm:p-3 text-center">
+            <p className="text-xs text-gray-500">
+              Remaining
             </p>
 
             <p
-              className={`font-semibold text-sm ${
+              className={`font-semibold text-xs sm:text-sm break-words tabular-nums ${
                 totalRemaining < 0
                   ? "text-red-500"
                   : "text-emerald-600"
@@ -356,23 +422,253 @@ export default function Home() {
           </div>
         </div>
 
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <section aria-labelledby="spending-heading" className="min-w-0 space-y-3">
+            <div>
+              <h2 id="spending-heading" className="text-base font-semibold text-gray-800">Spending and savings</h2>
+              <p className="mt-1 text-sm text-gray-500">Add an amount, or edit the monthly totals below.</p>
+            </div>
+            <form
+              aria-label="Add spending"
+              className="rounded-xl bg-white p-4 shadow space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const amount = Number(entryAmount);
+                const total = (spending[entryCategory] ?? 0) + amount;
+                if (!Number.isFinite(amount) || amount <= 0) {
+                  setEntryMessage("Enter an amount greater than zero.");
+                  return;
+                }
+                if (!Number.isFinite(total) || total * 100 > Number.MAX_SAFE_INTEGER) {
+                  setEntryMessage("This amount is too large. Enter a smaller amount.");
+                  return;
+                }
+                setSpending((current) => ({
+                  ...current,
+                  [entryCategory]: Math.round(total * 100) / 100,
+                }));
+                setCurrencyConfirmed(true);
+                const categoryName = categories.find((category) => category.key === entryCategory)?.name;
+                setEntryMessage(`Added ${formatMoney(amount)} to ${categoryName}.`);
+                setEntryAmount("");
+              }}
+            >
+              <h3 className="text-sm font-semibold text-gray-800">{entryCategory === "savings" ? "Add savings" : "Add spending"}</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label htmlFor="entry-category" className="block text-sm text-gray-600">Category</label>
+                  <select
+                    id="entry-category"
+                    value={entryCategory}
+                    onChange={(event) => {
+                      setEntryCategory(event.target.value);
+                      setEntryMessage("");
+                    }}
+                    className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none"
+                  >
+                    {categories.map((category) => (
+                      <option key={category.key} value={category.key}>{category.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="entry-amount" className="block text-sm text-gray-600">Amount ({currency})</label>
+                  <input
+                    id="entry-amount"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    required
+                    value={entryAmount}
+                    onChange={(event) => {
+                      setEntryAmount(event.target.value);
+                      setEntryMessage("");
+                    }}
+                    placeholder="0.00"
+                    className="w-full border border-gray-200 rounded-xl p-3 bg-white focus:ring-2 focus:ring-emerald-400 outline-none"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="submit" disabled={!entryAmount} className="rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Add amount</button>
+                <p className="text-xs text-gray-500">Adds to the category total below.</p>
+              </div>
+              <p role="status" aria-live="polite" className="text-sm text-gray-600 empty:hidden">{entryMessage}</p>
+            </form>
+        {/* CATEGORIES */}
+        <div className="grid gap-3 xl:grid-cols-2">
+          {categories.map(
+            (category) => {
+              const Icon =
+                icons[
+                  category.key
+                ];
+
+              return (
+                <div
+                  key={
+                    category.key
+                  }
+                  className={`bg-white rounded-xl shadow p-4 space-y-2 transition-all duration-200 ${category.key === "misc" ? "xl:col-span-2" : ""}`}
+                  style={
+                    category.isOver
+                      ? {
+                          border:
+                            "1px solid #fecaca",
+                        }
+                      : {}
+                  }
+                >
+                  <div className="flex flex-wrap justify-between items-center gap-2">
+                    <div className="flex items-center gap-2">
+                      <Icon
+                        size={18}
+                        aria-hidden="true"
+                        className={
+                          category.isOver
+                            ? "text-red-400"
+                            : "text-emerald-500"
+                        }
+                      />
+
+                      <span
+                        className={`font-medium ${
+                          category.isOver
+                            ? "text-red-500"
+                            : "text-gray-700"
+                        }`}
+                      >
+                        {
+                          category.name
+                        }
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {category.isOver && (
+                        <span className="text-[11px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full">
+                          Above plan
+                        </span>
+                      )}
+
+                      {category.isGoalReached && (
+                        <span className="text-[11px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">Target reached</span>
+                      )}
+                      <span className="text-sm text-gray-500">
+                        {category.key === "savings" ? "Target: " : "Plan: "}
+                        {formatMoney(
+                          category.allocated
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  <label
+                    htmlFor={`spending-${category.key}`}
+                    className="sr-only"
+                  >
+                    {category.key === "savings" ? "Amount saved in " : "Amount spent on "}
+                    {
+                      category.name
+                    }
+                  </label>
+
+                  <input
+                    id={`spending-${category.key}`}
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0"
+                    value={
+                      category.spent ===
+                      0
+                        ? ""
+                        : category.spent
+                    }
+                    onChange={(
+                      event
+                    ) => {
+                      const value =
+                        Number(
+                          event
+                            .target
+                            .value
+                        );
+
+                      setSpending(
+                        (current) => ({
+                          ...current,
+                          [category.key]:
+                            value >= 0
+                              ? value
+                              : 0,
+                        })
+                      );
+                      setEntryMessage("");
+                      setCurrencyConfirmed(true);
+                    }}
+                    placeholder={category.key === "savings" ? "Enter amount saved" : "Enter amount spent"}
+                    className={`w-full border rounded-xl p-3 bg-white focus:ring-2 outline-none shadow-sm transition-colors ${
+                      category.isOver
+                        ? "border-red-200 focus:ring-red-300"
+                        : "border-gray-200 focus:ring-emerald-400"
+                    }`}
+                  />
+
+                  <div className="w-full bg-gray-200 h-2 rounded-full">
+                    <div
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        category.isOver
+                          ? "bg-red-500"
+                          : "bg-emerald-500"
+                      }`}
+                      style={{
+                        width: `${Math.min(
+                          category.percentUsed,
+                          100
+                        )}%`,
+                      }}
+                    />
+                  </div>
+
+                  <p className="text-xs text-gray-500">
+                    {category.key === "savings" && category.allocated === 0 ? (
+                      "Set a savings target in Edit budget."
+                    ) : (
+                      <>
+                        {category.key === "savings"
+                          ? category.remaining < 0 ? "Above target: " : category.isGoalReached ? "Target reached: " : "To reach target: "
+                          : category.isOver ? "Above plan by: " : "Remaining: "}
+                        <span className={`font-medium ${category.isOver ? "text-red-500" : "text-emerald-600"}`}>
+                          {formatMoney(category.isGoalReached && category.remaining === 0 ? category.spent : Math.abs(category.remaining))}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+              );
+            }
+          )}
+        </div>
+
+          </section>
+          <aside aria-label="Spending overview" className="min-w-0 flex flex-col gap-4">
         {/* BUDGET USAGE */}
         <div className="bg-white rounded-xl shadow-md p-4 space-y-2">
           <div className="flex justify-between text-sm text-gray-600">
             <span>
-              Budget Usage
+              Income used
             </span>
 
             <span
               className={
-                percentSpent > 90
+                totalRemaining < 0
                   ? "text-red-500 font-semibold"
-                  : percentSpent > 60
-                    ? "text-yellow-600 font-semibold"
-                    : "text-emerald-600"
+                  : "text-emerald-600"
               }
             >
-              {percentSpent.toFixed(
+              {percentCommitted.toFixed(
                 0
               )}
               %
@@ -382,29 +678,24 @@ export default function Home() {
           <div className="w-full bg-gray-200 h-3 rounded-full">
             <div
               className={`h-3 rounded-full transition-all duration-500 ${
-                percentSpent > 90
+                totalRemaining < 0
                   ? "bg-red-500"
-                  : percentSpent > 60
-                    ? "bg-yellow-500"
-                    : "bg-emerald-500"
+                  : "bg-emerald-500"
               }`}
               style={{
-                width: `${percentSpent}%`,
+                width: `${Math.min(percentCommitted, 100)}%`,
               }}
             />
           </div>
 
-          <p className="text-xs text-gray-500 text-center">
-            You&apos;ve used{" "}
-            {percentSpent.toFixed(
-              0
-            )}
-            % of your budget
-          </p>
+          <p className="text-xs text-gray-500 text-center">Spending and savings combined</p>
+          {totalRemaining < 0 && (
+            <p className="text-xs text-red-600">Your spending and savings exceed your income by {formatMoney(Math.abs(totalRemaining))}.</p>
+          )}
         </div>
 
         {/* SPENDING CHART */}
-        <div className="bg-white rounded-xl shadow-md p-4 space-y-3">
+        <div className="bg-white rounded-xl shadow-md p-4 space-y-3" data-testid="spending-pie-card">
           <h3 className="text-sm font-semibold text-gray-700 tracking-wide text-center">
             Spending Breakdown
           </h3>
@@ -413,9 +704,7 @@ export default function Home() {
           0 ? (
             <div className="h-40 flex items-center justify-center">
               <p className="text-sm text-gray-400">
-                No spending yet —
-                start entering
-                amounts
+                No spending yet. Enter an amount to begin.
               </p>
             </div>
           ) : (
@@ -485,165 +774,23 @@ export default function Home() {
           )}
 
           <p className="text-xs text-gray-400 text-center">
-            Based on your spending
+            Expenses only. Savings are shown separately.
           </p>
         </div>
 
-        {/* HELP */}
-        <div className="text-xs text-gray-600 bg-white p-3 rounded-lg shadow text-center leading-relaxed">
-          Enter what you earn
-          → track what you
-          spend → avoid
-          overspending
+          <MonthlyTrendCard key={`${month}-${currency}`} month={month} currency={currency} spending={spending} confirmed={currencyConfirmed} />
+          </aside>
         </div>
-
-        {/* CATEGORIES */}
-        <div className="space-y-3">
-          {categories.map(
-            (category) => {
-              const Icon =
-                icons[
-                  category.key
-                ];
-
-              return (
-                <div
-                  key={
-                    category.key
-                  }
-                  className="bg-white rounded-xl shadow p-4 space-y-2 transition-all duration-200"
-                  style={
-                    category.isOver
-                      ? {
-                          border:
-                            "1px solid #fecaca",
-                        }
-                      : {}
-                  }
-                >
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                      <Icon
-                        size={18}
-                        aria-hidden="true"
-                        className={
-                          category.isOver
-                            ? "text-red-400"
-                            : "text-emerald-500"
-                        }
-                      />
-
-                      <span
-                        className={`font-medium ${
-                          category.isOver
-                            ? "text-red-500"
-                            : "text-gray-700"
-                        }`}
-                      >
-                        {
-                          category.name
-                        }
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {category.isOver && (
-                        <span className="text-[11px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full">
-                          over budget
-                        </span>
-                      )}
-
-                      <span className="text-sm text-gray-500">
-                        {formatMoney(
-                          category.allocated
-                        )}
-                      </span>
-                    </div>
-                  </div>
-
-                  <label
-                    htmlFor={`spending-${category.key}`}
-                    className="sr-only"
-                  >
-                    Amount spent on{" "}
-                    {
-                      category.name
-                    }
-                  </label>
-
-                  <input
-                    id={`spending-${category.key}`}
-                    type="number"
-                    min="0"
-                    value={
-                      category.spent ===
-                      0
-                        ? ""
-                        : category.spent
-                    }
-                    onChange={(
-                      event
-                    ) => {
-                      const value =
-                        Number(
-                          event
-                            .target
-                            .value
-                        );
-
-                      setSpending(
-                        (current) => ({
-                          ...current,
-                          [category.key]:
-                            value >= 0
-                              ? value
-                              : 0,
-                        })
-                      );
-                    }}
-                    placeholder="Enter amount spent"
-                    className={`w-full border rounded-xl p-3 bg-white focus:ring-2 outline-none shadow-sm transition-colors ${
-                      category.isOver
-                        ? "border-red-200 focus:ring-red-300"
-                        : "border-gray-200 focus:ring-emerald-400"
-                    }`}
-                  />
-
-                  <div className="w-full bg-gray-200 h-2 rounded-full">
-                    <div
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        category.isOver
-                          ? "bg-red-500"
-                          : "bg-emerald-500"
-                      }`}
-                      style={{
-                        width: `${Math.min(
-                          category.percentUsed,
-                          100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-
-                  <p className="text-xs text-gray-500">
-                    Balance:{" "}
-                    <span
-                      className={`font-medium ${
-                        category.isOver
-                          ? "text-red-500"
-                          : "text-emerald-600"
-                      }`}
-                    >
-                      {formatMoney(
-                        category.remaining
-                      )}
-                    </span>
-                  </p>
-                </div>
-              );
-            }
-          )}
-        </div>
+          <button
+            onClick={resetMonth}
+            className="text-sm text-gray-500 hover:text-red-600 rounded-lg px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Reset{" "}
+            {monthLabel(month)}{" "}
+            totals
+          </button>
+          <BudgetBackupControls onRestored={onRestored} />
+          <OfflineSupport />
       </div>
     </main>
   );

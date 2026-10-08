@@ -21,6 +21,7 @@ export interface CategoryResult extends Category {
   remaining: number;
   percentUsed: number;
   isOver: boolean;
+  isGoalReached: boolean;
 }
 
 export const CATEGORIES: Category[] = [
@@ -87,7 +88,8 @@ function safeNumber(value: number): number {
 export function calcCategories(
   income: number,
   allocations: Record<string, number>,
-  spending: Record<string, number>
+  spending: Record<string, number>,
+  plannedAmounts: Record<string, number> = {}
 ): CategoryResult[] {
   const safeIncome = safeNumber(income);
 
@@ -101,8 +103,10 @@ export function calcCategories(
         ? allocation
         : category.defaultPct;
 
-    const allocated =
-      (safeIncome * percentage) / 100;
+    const planned = plannedAmounts[category.key];
+    const allocated = Number.isFinite(planned) && planned >= 0
+      ? planned
+      : (safeIncome * percentage) / 100;
 
     const spent = safeNumber(
       spending[category.key] ?? 0
@@ -123,13 +127,15 @@ export function calcCategories(
       spent,
       remaining,
       percentUsed,
-      isOver: remaining < 0,
+      isOver: category.key !== "savings" && remaining < 0,
+      isGoalReached: category.key === "savings" && allocated > 0 && spent >= allocated,
     };
   });
 }
 
 export function calcTotals(
-  categories: CategoryResult[]
+  categories: CategoryResult[],
+  income?: number
 ) {
   const totalAllocated =
     categories.reduce(
@@ -141,16 +147,24 @@ export function calcTotals(
   const totalSpent =
     categories.reduce(
       (sum, category) =>
-        sum + category.spent,
+        sum + (category.key === "savings" ? 0 : category.spent),
       0
     );
 
+  const totalSaved = categories.reduce(
+    (sum, category) => sum + (category.key === "savings" ? category.spent : 0),
+    0
+  );
+  const totalCommitted = totalSpent + totalSaved;
+
   const totalRemaining =
-    totalAllocated - totalSpent;
+    (income === undefined ? totalAllocated : safeNumber(income)) - totalCommitted;
 
   return {
     totalAllocated,
     totalSpent,
+    totalSaved,
+    totalCommitted,
     totalRemaining,
   };
 }
