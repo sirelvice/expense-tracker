@@ -379,37 +379,37 @@ function BudgetDashboard({ restored, onRestored }: { restored: boolean; onRestor
           onSave={setPlannedAmounts}
         />
         <div aria-label="Budget summary" className="sticky top-2 z-20 grid grid-cols-3 gap-2 rounded-xl bg-gray-100/95 p-2 shadow-sm backdrop-blur-md">
-          <div className="bg-white rounded-xl shadow p-3 text-center">
+          <div className="min-w-0 bg-white rounded-xl shadow px-1 py-3 sm:p-3 text-center">
             <p className="text-xs text-gray-500">
               Spent
             </p>
 
-            <p className="font-semibold text-sm break-words tabular-nums">
+            <p className="font-semibold text-xs sm:text-sm break-words tabular-nums">
               {formatMoney(
                 totalSpent
               )}
             </p>
           </div>
 
-          <div className="bg-white rounded-xl shadow p-3 text-center">
+          <div className="min-w-0 bg-white rounded-xl shadow px-1 py-3 sm:p-3 text-center">
             <p className="text-xs text-gray-500">
               Saved
             </p>
 
-            <p className="font-semibold text-sm break-words tabular-nums">
+            <p className="font-semibold text-xs sm:text-sm break-words tabular-nums">
               {formatMoney(
                 totalSaved
               )}
             </p>
           </div>
 
-          <div className="bg-white rounded-xl shadow p-3 text-center">
+          <div className="min-w-0 bg-white rounded-xl shadow px-1 py-3 sm:p-3 text-center">
             <p className="text-xs text-gray-500">
               Remaining
             </p>
 
             <p
-              className={`font-semibold text-sm break-words tabular-nums ${
+              className={`font-semibold text-xs sm:text-sm break-words tabular-nums ${
                 totalRemaining < 0
                   ? "text-red-500"
                   : "text-emerald-600"
@@ -634,7 +634,7 @@ function BudgetDashboard({ restored, onRestored }: { restored: boolean; onRestor
 
                   <p className="text-xs text-gray-500">
                     {category.key === "savings" && category.allocated === 0 ? (
-                      "Add income to set a savings target."
+                      "Set a savings target in Edit budget."
                     ) : (
                       <>
                         {category.key === "savings"
