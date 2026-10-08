@@ -67,6 +67,35 @@ async function worker(root: string, fail = false) {
 }
 
 describe("offline app caching", () => {
+  it("prepares adapter route-cache HTML and replaces packaged stale offline files", async () => {
+    const root = await fixture();
+    const cache = path.join(root, ".next/server/route-cache/APP_PAGE/hash/$");
+    const packaged = path.join(root, ".next/output/static");
+    await mkdir(cache, { recursive: true });
+    await mkdir(packaged, { recursive: true });
+    await writeFile(path.join(cache, "index.html"), "<html><head></head><body>Adapter Spendwise</body></html>");
+    await rm(path.join(root, ".next/server/app/index.html"));
+    await writeFile(path.join(packaged, "spendwise-sw.js"), "old worker");
+    await writeFile(path.join(packaged, "spendwise-offline.html"), "old shell");
+    const result = await buildOffline(root);
+    for (const file of ["spendwise-sw.js", "spendwise-offline.html"]) {
+      expect(await readFile(path.join(packaged, file), "utf8")).toBe(await readFile(path.join(root, "public", file), "utf8"));
+    }
+    expect(await readFile(path.join(packaged, "spendwise-offline.html"), "utf8")).toContain(`spendwise-offline-${result.version}`);
+  });
+
+  it("rejects missing or ambiguous adapter homepages instead of caching another page", async () => {
+    const root = await fixture();
+    await rm(path.join(root, ".next/server/app/index.html"));
+    await expect(buildOffline(root)).rejects.toThrow("found 0");
+    for (const hash of ["one", "two"]) {
+      const directory = path.join(root, ".next/server/route-cache/APP_PAGE", hash, "$");
+      await mkdir(directory, { recursive: true });
+      await writeFile(path.join(directory, "index.html"), "ambiguous homepage");
+    }
+    await expect(buildOffline(root)).rejects.toThrow("found 2");
+  });
+
   it("includes lazy chunks but excludes source maps, and produces a versioned matching shell", async () => {
     const root = await fixture();
     const result = await buildOffline(root);
