@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadBudgetPlan, saveBudgetPlan, saveSpending, loadSpending, loadMonthCurrency, saveMonthCurrency } from "../lib/storage";
+import {
+  loadBudgetPlan,
+  saveBudgetPlan,
+  saveSpending,
+  loadSpending,
+  loadMonthCurrency,
+  saveMonthCurrency,
+} from "../lib/storage";
 
 describe("monthly budget plan storage", () => {
   beforeEach(() => {
@@ -22,7 +29,10 @@ describe("monthly budget plan storage", () => {
   });
 
   it("ignores invalid amounts and unknown categories", () => {
-    localStorage.setItem("budget_plan_2026-10", JSON.stringify({ rent: -1, food: "100", savings: 0, unknown: 500 }));
+    localStorage.setItem(
+      "budget_plan_2026-10",
+      JSON.stringify({ rent: -1, food: "100", savings: 0, unknown: 500 }),
+    );
     expect(loadBudgetPlan("2026-10")).toEqual({ savings: 0 });
     saveBudgetPlan("2026-10", { rent: Infinity, food: NaN, savings: 100 });
     expect(loadBudgetPlan("2026-10")).toEqual({ savings: 100 });
@@ -44,8 +54,12 @@ describe("monthly budget plan storage", () => {
 
   it("handles blocked browser storage", () => {
     vi.stubGlobal("localStorage", {
-      getItem: () => { throw new Error("blocked"); },
-      setItem: () => { throw new Error("blocked"); },
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
     });
     expect(loadBudgetPlan("2026-10")).toEqual({});
     expect(() => saveBudgetPlan("2026-10", { rent: 100 })).not.toThrow();

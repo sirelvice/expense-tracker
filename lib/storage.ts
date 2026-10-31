@@ -1,13 +1,6 @@
-import {
-  DEFAULT_ALLOCATIONS,
-  type CategoryKey,
-} from "./budget";
+import { DEFAULT_ALLOCATIONS, type CategoryKey } from "./budget";
 
-export type Currency =
-  | "KES"
-  | "USD"
-  | "EUR"
-  | "AUD";
+export type Currency = "KES" | "USD" | "EUR" | "AUD";
 
 export interface GlobalState {
   income: number;
@@ -17,8 +10,7 @@ export interface GlobalState {
 
 const GLOBAL_KEY = "budget_global";
 
-const monthKey = (month: string) =>
-  `budget_spending_${month}`;
+const monthKey = (month: string) => `budget_spending_${month}`;
 
 const planKey = (month: string) => `budget_plan_${month}`;
 const currencyKey = (month: string) => `budget_currency_${month}`;
@@ -45,14 +37,9 @@ function safeAmount(value: unknown): number {
   return value;
 }
 
-function isCurrency(
-  value: unknown
-): value is Currency {
+function isCurrency(value: unknown): value is Currency {
   return (
-    value === "KES" ||
-    value === "USD" ||
-    value === "EUR" ||
-    value === "AUD"
+    value === "KES" || value === "USD" || value === "EUR" || value === "AUD"
   );
 }
 
@@ -61,15 +48,9 @@ function isValidMonth(month: string): boolean {
     return false;
   }
 
-  const [year, monthNumber] =
-    month.split("-").map(Number);
+  const [year, monthNumber] = month.split("-").map(Number);
 
-  return (
-    year >= 2000 &&
-    year <= 2100 &&
-    monthNumber >= 1 &&
-    monthNumber <= 12
-  );
+  return year >= 2000 && year <= 2100 && monthNumber >= 1 && monthNumber <= 12;
 }
 
 function createDefaultGlobalState(): GlobalState {
@@ -82,29 +63,19 @@ function createDefaultGlobalState(): GlobalState {
   };
 }
 
-function sanitizeAllocations(
-  value: unknown
-): Record<CategoryKey, number> {
+function sanitizeAllocations(value: unknown): Record<CategoryKey, number> {
   const result = {
     ...DEFAULT_ALLOCATIONS,
   };
 
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    Array.isArray(value)
-  ) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return result;
   }
 
-  const source =
-    value as Record<string, unknown>;
+  const source = value as Record<string, unknown>;
 
-  for (const category of Object.keys(
-    result
-  ) as CategoryKey[]) {
-    const percentage =
-      source[category];
+  for (const category of Object.keys(result) as CategoryKey[]) {
+    const percentage = source[category];
 
     if (
       typeof percentage === "number" &&
@@ -119,28 +90,16 @@ function sanitizeAllocations(
   return result;
 }
 
-function sanitizeSpending(
-  value: unknown
-): Record<string, number> {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    Array.isArray(value)
-  ) {
+function sanitizeSpending(value: unknown): Record<string, number> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return {};
   }
 
-  const source =
-    value as Record<string, unknown>;
+  const source = value as Record<string, unknown>;
 
-  const spending: Record<
-    string,
-    number
-  > = {};
+  const spending: Record<string, number> = {};
 
-  for (const [key, amount] of Object.entries(
-    source
-  )) {
+  for (const [key, amount] of Object.entries(source)) {
     spending[key] = safeAmount(amount);
   }
 
@@ -153,17 +112,13 @@ export function loadGlobal(): GlobalState {
   }
 
   try {
-    const raw =
-      localStorage.getItem(
-        GLOBAL_KEY
-      );
+    const raw = localStorage.getItem(GLOBAL_KEY);
 
     if (!raw) {
       return createDefaultGlobalState();
     }
 
-    const parsed: unknown =
-      JSON.parse(raw);
+    const parsed: unknown = JSON.parse(raw);
 
     if (
       typeof parsed !== "object" ||
@@ -173,34 +128,19 @@ export function loadGlobal(): GlobalState {
       return createDefaultGlobalState();
     }
 
-    const data =
-      parsed as Record<
-        string,
-        unknown
-      >;
+    const data = parsed as Record<string, unknown>;
 
     return {
-      income: safeAmount(
-        data.income
-      ),
-      allocations:
-        sanitizeAllocations(
-          data.allocations
-        ),
-      currency: isCurrency(
-        data.currency
-      )
-        ? data.currency
-        : "KES",
+      income: safeAmount(data.income),
+      allocations: sanitizeAllocations(data.allocations),
+      currency: isCurrency(data.currency) ? data.currency : "KES",
     };
   } catch {
     return createDefaultGlobalState();
   }
 }
 
-export function saveGlobal(
-  state: GlobalState
-): void {
+export function saveGlobal(state: GlobalState): void {
   if (!isBrowser()) {
     return;
   }
@@ -209,48 +149,29 @@ export function saveGlobal(
     localStorage.setItem(
       GLOBAL_KEY,
       JSON.stringify({
-        income: safeAmount(
-          state.income
-        ),
-        allocations:
-          sanitizeAllocations(
-            state.allocations
-          ),
-        currency: isCurrency(
-          state.currency
-        )
-          ? state.currency
-          : "KES",
-      })
+        income: safeAmount(state.income),
+        allocations: sanitizeAllocations(state.allocations),
+        currency: isCurrency(state.currency) ? state.currency : "KES",
+      }),
     );
   } catch {
     // Ignore storage failures.
   }
 }
 
-export function loadSpending(
-  month: string
-): Record<string, number> {
-  if (
-    !isBrowser() ||
-    !isValidMonth(month)
-  ) {
+export function loadSpending(month: string): Record<string, number> {
+  if (!isBrowser() || !isValidMonth(month)) {
     return {};
   }
 
   try {
-    const raw =
-      localStorage.getItem(
-        monthKey(month)
-      );
+    const raw = localStorage.getItem(monthKey(month));
 
     if (!raw) {
       return {};
     }
 
-    return sanitizeSpending(
-      JSON.parse(raw)
-    );
+    return sanitizeSpending(JSON.parse(raw));
   } catch {
     return {};
   }
@@ -258,48 +179,37 @@ export function loadSpending(
 
 export function saveSpending(
   month: string,
-  spending: Record<string, number>
+  spending: Record<string, number>,
 ): void {
-  if (
-    !isBrowser() ||
-    !isValidMonth(month)
-  ) {
+  if (!isBrowser() || !isValidMonth(month)) {
     return;
   }
 
   try {
     localStorage.setItem(
       monthKey(month),
-      JSON.stringify(
-        sanitizeSpending(spending)
-      )
+      JSON.stringify(sanitizeSpending(spending)),
     );
   } catch {
     // Ignore storage failures.
   }
 }
 
-export function clearMonth(
-  month: string
-): void {
-  if (
-    !isBrowser() ||
-    !isValidMonth(month)
-  ) {
+export function clearMonth(month: string): void {
+  if (!isBrowser() || !isValidMonth(month)) {
     return;
   }
 
   try {
-    localStorage.removeItem(
-      monthKey(month)
-    );
+    localStorage.removeItem(monthKey(month));
   } catch {
     // Ignore storage failures.
   }
 }
 
 function sanitizePlan(value: unknown): Record<string, number> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return {};
   const source = value as Record<string, unknown>;
   const plan: Record<string, number> = {};
   for (const key of Object.keys(DEFAULT_ALLOCATIONS)) {
@@ -321,7 +231,10 @@ export function loadBudgetPlan(month: string): Record<string, number> {
   }
 }
 
-export function saveBudgetPlan(month: string, plan: Record<string, number>): void {
+export function saveBudgetPlan(
+  month: string,
+  plan: Record<string, number>,
+): void {
   if (!isBrowser() || !isValidMonth(month)) return;
   try {
     localStorage.setItem(planKey(month), JSON.stringify(sanitizePlan(plan)));

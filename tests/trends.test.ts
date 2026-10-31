@@ -3,7 +3,9 @@ import { buildMonthlyTrend, expenseTotal } from "../lib/trends";
 
 describe("monthly expense trends", () => {
   it("excludes savings and unknown categories from expense totals", () => {
-    expect(expenseTotal({ rent: 1000, food: 200, savings: 9000, unknown: 500 })).toBe(1200);
+    expect(
+      expenseTotal({ rent: 1000, food: 200, savings: 9000, unknown: 500 }),
+    ).toBe(1200);
   });
   it("distinguishes missing expenses from a recorded zero", () => {
     expect(expenseTotal({})).toBeNull();
@@ -11,10 +13,23 @@ describe("monthly expense trends", () => {
     expect(expenseTotal({ food: 0 })).toBe(0);
   });
   it("rejects invalid expense values", () => {
-    expect(expenseTotal({ rent: NaN, food: -1, transport: Infinity })).toBeNull();
+    expect(
+      expenseTotal({ rent: NaN, food: -1, transport: Infinity }),
+    ).toBeNull();
   });
   it("builds six consecutive months across year boundaries", () => {
-    expect(buildMonthlyTrend("2026-02", "KES", "2026-02", {}).map((point) => point.month)).toEqual(["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02"]);
+    expect(
+      buildMonthlyTrend("2026-02", "KES", "2026-02", {}).map(
+        (point) => point.month,
+      ),
+    ).toEqual([
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+    ]);
   });
   it("excludes months in another currency or without a currency label", () => {
     const points = buildMonthlyTrend("2026-10", "KES", "2026-10", {
@@ -29,7 +44,11 @@ describe("monthly expense trends", () => {
     ]);
   });
   it("marks only the actual current month as partial", () => {
-    expect(buildMonthlyTrend("2026-09", "KES", "2026-10", {}).every((point) => !point.partial)).toBe(true);
+    expect(
+      buildMonthlyTrend("2026-09", "KES", "2026-10", {}).every(
+        (point) => !point.partial,
+      ),
+    ).toBe(true);
   });
   it("handles an invalid end month safely", () => {
     expect(buildMonthlyTrend("2026-13", "KES", "2026-10", {})).toEqual([]);

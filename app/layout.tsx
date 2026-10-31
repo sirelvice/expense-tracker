@@ -17,11 +17,12 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script id="spendwise-theme" dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script
+          id="spendwise-theme"
+          dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+        />
       </head>
-      <body>
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

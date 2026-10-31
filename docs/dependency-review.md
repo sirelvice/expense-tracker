@@ -4,10 +4,10 @@ Reviewed on 8 October 2026 against the installed lockfile. This is a snapshot, n
 
 ## Audit result
 
-| Scope | Critical | High | Moderate | Total |
-| --- | ---: | ---: | ---: | ---: |
-| All dependencies | 0 | 5 | 2 | 7 |
-| Production dependencies | 0 | 0 | 2 | 2 |
+| Scope                   | Critical | High | Moderate | Total |
+| ----------------------- | -------: | ---: | -------: | ----: |
+| All dependencies        |        0 |    5 |        2 |     7 |
+| Production dependencies |        0 |    0 |        2 |     2 |
 
 The seven findings come from two advisory roots. npm also reports parent packages that depend on the affected packages, so seven findings do not mean seven independent vulnerabilities.
 

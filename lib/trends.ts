@@ -16,7 +16,10 @@ export interface TrendPoint {
 export function expenseTotal(spending: Record<string, number>): number | null {
   const expenses = CATEGORIES.filter((category) => category.key !== "savings")
     .map((category) => spending[category.key])
-    .filter((value) => typeof value === "number" && Number.isFinite(value) && value >= 0);
+    .filter(
+      (value) =>
+        typeof value === "number" && Number.isFinite(value) && value >= 0,
+    );
   if (!expenses.length) return null;
   const total = expenses.reduce((sum, value) => sum + value, 0);
   return Number.isFinite(total) ? total : null;
@@ -26,7 +29,7 @@ export function buildMonthlyTrend(
   endMonth: string,
   currency: Currency,
   currentMonth: string,
-  records: Record<string, TrendRecord>
+  records: Record<string, TrendRecord>,
 ): TrendPoint[] {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(endMonth)) return [];
   const months = [endMonth];
@@ -34,8 +37,20 @@ export function buildMonthlyTrend(
   return months.map((month) => {
     const record = records[month];
     const total = record ? expenseTotal(record.spending) : null;
-    if (total === null) return { month, total: null, reason: "missing", partial: month === currentMonth };
-    if (record.currency !== currency) return { month, total: null, reason: "currency", partial: month === currentMonth };
+    if (total === null)
+      return {
+        month,
+        total: null,
+        reason: "missing",
+        partial: month === currentMonth,
+      };
+    if (record.currency !== currency)
+      return {
+        month,
+        total: null,
+        reason: "currency",
+        partial: month === currentMonth,
+      };
     return { month, total, partial: month === currentMonth };
   });
 }

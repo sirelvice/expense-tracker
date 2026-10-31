@@ -13,27 +13,30 @@ export default function ParticlesBg() {
     }).then(() => setInit(true));
   }, []);
 
-  const options = useMemo(() => ({
-    fullScreen: { enable: false },
-    background: {
-      color: "transparent",
-    },
-    particles: {
-      number: { value: 40 },
-      color: { value: "#10b981" }, // matches your theme
-      links: {
-        enable: true,
-        color: "#10b981",
-        opacity: 0.2,
+  const options = useMemo(
+    () => ({
+      fullScreen: { enable: false },
+      background: {
+        color: "transparent",
       },
-      move: {
-        enable: true,
-        speed: 1,
+      particles: {
+        number: { value: 40 },
+        color: { value: "#10b981" }, // matches your theme
+        links: {
+          enable: true,
+          color: "#10b981",
+          opacity: 0.2,
+        },
+        move: {
+          enable: true,
+          speed: 1,
+        },
+        opacity: { value: 0.3 },
+        size: { value: 2 },
       },
-      opacity: { value: 0.3 },
-      size: { value: 2 },
-    },
-  }), []);
+    }),
+    [],
+  );
 
   if (!init) return null;
 

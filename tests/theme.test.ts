@@ -16,16 +16,36 @@ describe("theme preferences", () => {
     runInNewContext(THEME_SCRIPT, {
       localStorage: { getItem: () => "dark" },
       matchMedia: () => ({ matches: false }),
-      document: { documentElement: { classList: { toggle: (_: string, value: boolean) => { dark = value; } } } },
+      document: {
+        documentElement: {
+          classList: {
+            toggle: (_: string, value: boolean) => {
+              dark = value;
+            },
+          },
+        },
+      },
     });
     expect(dark).toBe(true);
   });
   it("still applies the device theme if storage is blocked", () => {
     let dark = false;
     runInNewContext(THEME_SCRIPT, {
-      localStorage: { getItem: () => { throw new Error("Blocked"); } },
+      localStorage: {
+        getItem: () => {
+          throw new Error("Blocked");
+        },
+      },
       matchMedia: () => ({ matches: true }),
-      document: { documentElement: { classList: { toggle: (_: string, value: boolean) => { dark = value; } } } },
+      document: {
+        documentElement: {
+          classList: {
+            toggle: (_: string, value: boolean) => {
+              dark = value;
+            },
+          },
+        },
+      },
     });
     expect(dark).toBe(true);
   });

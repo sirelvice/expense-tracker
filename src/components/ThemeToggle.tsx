@@ -10,9 +10,14 @@ const changeEvent = "spendwise-theme-change";
 function snapshot(): Theme {
   let saved: string | null = sessionChoice;
   if (!saved) {
-    try { saved = localStorage.getItem(THEME_KEY); } catch {}
+    try {
+      saved = localStorage.getItem(THEME_KEY);
+    } catch {}
   }
-  return resolveTheme(saved, matchMedia("(prefers-color-scheme: dark)").matches);
+  return resolveTheme(
+    saved,
+    matchMedia("(prefers-color-scheme: dark)").matches,
+  );
 }
 
 function apply() {
@@ -21,7 +26,10 @@ function apply() {
 
 function subscribe(notify: () => void) {
   const media = matchMedia("(prefers-color-scheme: dark)");
-  const update = () => { apply(); notify(); };
+  const update = () => {
+    apply();
+    notify();
+  };
   const storage = (event: StorageEvent) => {
     if (event.key === THEME_KEY || event.key === null) {
       sessionChoice = null;
@@ -40,7 +48,11 @@ function subscribe(notify: () => void) {
 }
 
 export default function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, snapshot, () => "light" as Theme);
+  const theme = useSyncExternalStore(
+    subscribe,
+    snapshot,
+    () => "light" as Theme,
+  );
   const next = theme === "dark" ? "light" : "dark";
   return (
     <button
@@ -50,11 +62,17 @@ export default function ThemeToggle() {
       className="absolute right-0 top-0 rounded-lg p-3 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
       onClick={() => {
         sessionChoice = next;
-        try { localStorage.setItem(THEME_KEY, next); } catch {}
+        try {
+          localStorage.setItem(THEME_KEY, next);
+        } catch {}
         window.dispatchEvent(new Event(changeEvent));
       }}
     >
-      {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+      {theme === "dark" ? (
+        <Sun size={18} aria-hidden="true" />
+      ) : (
+        <Moon size={18} aria-hidden="true" />
+      )}
     </button>
   );
 }
