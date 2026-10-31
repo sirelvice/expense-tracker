@@ -2,8 +2,6 @@
 
 A simple monthly budget planner for spending and savings. No account required.
 
-[Open Spendwise](https://expense-tracker-tan-omega.vercel.app/)
-
 ## Features
 
 - Quick entry that adds an amount to a category, or direct editing of monthly totals
@@ -44,50 +42,3 @@ Restore validates the file and shows a preview before you confirm. It replaces a
 ## Offline use
 
 Open the production app while connected and wait for **Available offline**. You can then reopen it, edit budgets and export or restore backups without a connection. This requires HTTPS or localhost and a browser that supports service workers.
-
-Offline support is disabled in development. To test it locally:
-
-```bash
-npm run build
-npm run start
-```
-
-Visit `http://localhost:3000`, wait for the readiness label, then enable **Offline** in browser DevTools and reload. Return DevTools to **Online** after testing. Cached app files can be evicted by the browser; reconnect to prepare them again. Offline availability does not replace a backup of your budgets.
-
-An app update waits until existing Spendwise tabs close. Reopen the app while connected to receive updates.
-
-## Development
-
-Use Node.js 22, as specified in `.nvmrc`.
-
-```bash
-npm ci
-npm run dev
-```
-
-## Checks
-
-```bash
-npm test
-npm run lint
-npx tsc --noEmit
-npm run build
-```
-
-Vitest covers budgeting, monthly plans, currency records, trends, backup validation and restore, Excel round trips, and offline cache behaviour.
-
-## Deployment
-
-Hosted on Vercel. Use `npm run build` as the build command so the offline preparation script runs after Next.js. It generates `public/spendwise-sw.js` and `public/spendwise-offline.html`; these files are excluded from Git.
-
-## Stack
-
-Next.js, React, TypeScript, Tailwind CSS, Recharts, Lucide React, tsParticles, ExcelJS and Vitest.
-
-## Dependency review
-
-See [docs/dependency-review.md](docs/dependency-review.md) for the remaining audit findings, affected paths and follow-up commands.
-
-### Appearance
-
-Spendwise follows your device’s light or dark theme initially. Use the sun or moon button beside the heading to switch. Your choice is saved in this browser, including for offline use. Theme preferences stay on this device and are not part of budget backups.
